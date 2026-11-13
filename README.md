@@ -31,6 +31,11 @@ Changes per version: [`CHANGELOG.md`](CHANGELOG.md).
 Open an [issue](https://github.com/expand0501/drop-condition-overhaul/issues) with the lines containing `lcc` or
 `[DCO]` from `Anomaly\appdata\logs\xray_*.log` and describe what you saw.
 
+## License
+
+[CC BY-NC-SA 4.0](LICENSE): you may share and change this mod, including in modpacks, if you credit Expand,
+do not use it commercially and keep the same license.
+
 ---
 
 ## Русский
@@ -65,3 +70,8 @@ Open an [issue](https://github.com/expand0501/drop-condition-overhaul/issues) wi
 
 Создайте [issue](https://github.com/expand0501/drop-condition-overhaul/issues) и приложите строки с `lcc` или
 `[DCO]` из `Anomaly\appdata\logs\xray_*.log`, опишите, что произошло.
+
+### Лицензия
+
+[CC BY-NC-SA 4.0](LICENSE): мод можно распространять и изменять, в том числе включать в сборки, если указать
+автора (Expand), не использовать его в коммерческих целях и сохранить ту же лицензию.
