@@ -1,0 +1,73 @@
+-- Loot Condition Curves: debug output. A PDA message (and/or log lines) when you loot a dead NPC.
+
+local reported, reported_n = {}, 0   -- item ids already reported (bounded)
+
+local function pct(c) return math.floor((tonumber(c) or 0) * 100 + 0.5) end
+
+local function item_name(sec)
+	local ok, res = pcall(function()
+		local n = ini_sys:r_string_ex(sec, "inv_name")
+		return n and game.translate_string(n) or sec
+	end)
+	return ok and res or sec
+end
+
+local function kind_of(item)
+	local ok, k = pcall(function()
+		if IsWeapon(item) then return "gun" end
+		if IsOutfit(item) then return "armor" end
+		local c = item:clsid()
+		if (clsid.helmet and c == clsid.helmet) or (clsid.equ_helmet_s and c == clsid.equ_helmet_s) then return "helmet" end
+		local sec = item:section()
+		if sec:find("^helm") or sec:find("helmet") then return "helmet" end
+		return nil
+	end)
+	return ok and k or nil
+end
+
+local function line_for(it)
+	local k = kind_of(it)
+	if not k then return nil end
+	return string.format("%s: %s  %d%%", k, item_name(it:section()), pct(it:condition())), it:id()
+end
+
+-- Safe version: no time events, no walking of the corpse inventory. Reports each gun/armor/helmet you take,
+-- together with the dead NPC it came from.
+function on_take_from_box(box, item)
+	-- debug off (the normal case): leave before anything else is done
+	local want_pda, want_log = lcc_curve.debug_on("pda"), lcc_curve.debug_on("log")
+	if not (want_pda or want_log) then return end
+	local ok, err = pcall(function()
+		if not (box and item and db.actor) then return end
+		local iid = item:id()
+		if reported[iid] then return end
+		reported_n = reported_n + 1
+		if reported_n > 500 then reported, reported_n = {}, 1 end
+		reported[iid] = true
+		local line = line_for(item)
+		if not line then return end
+		local head = string.format("%s [%s]", tostring(box:character_name()), tostring(ranks.get_obj_rank_name(box)))
+		if want_log then printf("[DCO] looted %s | %s", head, line) end
+		if want_pda then
+			news_manager.send_tip(db.actor, head .. "\n" .. line, nil, nil, 15000)
+		end
+	end)
+	if not ok then printf("!lcc_debug: %s", tostring(err)) end
+end
+
+-- Fallback: GAMMA's loot screen reports moves through ActorMenu_on_item_after_move(npc_id, obj, mode, bag_from).
+function on_after_move(npc_id, obj, mode, bag_from)
+	if not (lcc_curve.debug_on("pda") or lcc_curve.debug_on("log")) then return end
+	pcall(function()
+		if type(npc_id) ~= "number" or not obj then return end
+		local box = level.object_by_id(npc_id)
+		if not (box and IsStalker(box) and not box:alive()) then return end
+		if bag_from == 1 then return end -- 1 = moving INTO the corpse
+		on_take_from_box(box, obj)
+	end)
+end
+
+function on_game_start()
+	RegisterScriptCallback("ActorMenu_on_item_after_move", on_after_move)
+	RegisterScriptCallback("actor_on_item_take_from_box", on_take_from_box)
+end

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<!-- Loot Condition Curves: templates for the graphs in MCM. Sizes and positions are set by the script. -->
+<w>
+	<pixel x="0" y="0" width="4" height="4" stretch="1">
+		<texture>ui\lcc_px</texture>
+	</pixel>
+
+	<label_l x="0" y="0" width="120" height="18">
+		<text font="letterica16" r="200" g="190" b="165" align="l" vert_align="c"/>
+	</label_l>
+
+	<label_c x="0" y="0" width="220" height="18">
+		<text font="letterica16" r="200" g="190" b="165" align="c" vert_align="c"/>
+	</label_c>
+
+	<label_r x="0" y="0" width="120" height="18">
+		<text font="letterica16" r="200" g="190" b="165" align="r" vert_align="c"/>
+	</label_r>
+</w>

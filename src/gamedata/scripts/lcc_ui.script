@@ -1,0 +1,431 @@
+-- Loot Condition Curves: MCM pages (built from tables), preset slots and the live curve graphs.
+-- Option paths stay under "dph_loot_cond" so the Economy mod's death_manager keeps finding its settings.
+
+local GW, GH   = 500, 140   -- graph size in MCM UI units
+local STEP     = 1          -- one bar per STEP percent (2 = half as many controls, coarser look)
+local PAD      = 30         -- space left and right of the plotted 1..100 % axis
+local INFO_H   = 20         -- text row at the top of the graph
+local TICK_H   = 4
+local LABEL_H  = 18
+local TICKS    = { 1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100 }
+
+local COL = {
+	plate = { 190, 14, 13, 11 },
+	axis  = { 255, 150, 140, 110 },
+	bar   = { 255, 214, 162, 64 },
+	dim   = { 255, 120, 140, 160 },
+	limit = { 255, 230, 50, 50 },
+}
+
+local PRESET_CONTENT = {}
+for i, slot in ipairs(lcc_curve.SLOTS) do PRESET_CONTENT[i] = { slot, "lcc_p_" .. slot } end
+
+local function argb(c)
+	return GetARGB(math.floor(c[1]), math.floor(c[2]), math.floor(c[3]), math.floor(c[4]))
+end
+
+function never() return false end
+
+------------------------------------------------------------
+-- The MCM window
+------------------------------------------------------------
+-- ui_mcm.get_gui() is only set when MCM jumps to a saved page, so the main menu is remembered instead
+-- (same approach as MCM Keybind Overview). The MCM window gives access to unsaved (pending) values.
+
+local menu = nil
+local menu_hooked = false
+
+local function on_menu_init(mm) menu = mm end
+
+local function hook_menu()
+	if menu_hooked then return end
+	menu_hooked = true
+	RegisterScriptCallback("main_menu_on_init", on_menu_init)
+end
+
+local function mcm_window()
+	local w = menu and menu.mcm_dlg
+	if w then return w end
+	local ok, g = pcall(ui_mcm.get_gui)
+	if ok and g then return g end
+	return nil
+end
+
+-- value getter that sees unsaved (pending) MCM changes; "override" holds the option being changed right now
+local function make_getter(cat, override, gui)
+	local base = lcc_curve.page_path(cat)
+	gui = gui or mcm_window()
+	return function(name)
+		if override and override[name] ~= nil then return override[name] end
+		local id = base .. "/" .. name
+		local v = ui_mcm.get_opt_table(id)
+		local val = nil
+		if gui and v then
+			local ok, res = pcall(gui.GetCurrentValue, gui, base, name, v)
+			if ok then val = res end
+		end
+		if val == nil then
+			local ok, res = pcall(ui_mcm.get, id)
+			if ok then val = res end
+		end
+		if val == nil and v then val = v.def end
+		return val
+	end
+end
+
+------------------------------------------------------------
+-- Presets
+------------------------------------------------------------
+-- Every slot lives in a hidden string option "store_<slot>". MCM saves those like any other option (on Accept),
+-- and Default / Reset / Cancel treat them like any other pending change.
+
+local function make_presets(cat)
+	local t = {}
+	for _, slot in ipairs(lcc_curve.SLOTS) do t[slot] = lcc_curve.factory(cat, slot) end
+	return t
+end
+
+local function factory_string(cat, slot)
+	return lcc_curve.encode(lcc_curve.factory(cat, slot))
+end
+
+local function read_store(cat, slot, gui)
+	local val = make_getter(cat, nil, gui)("store_" .. slot)
+	if type(val) ~= "string" or val == "" then return factory_string(cat, slot) end
+	-- a slot whose factory contents changed in 1.1.0 (bell / worn / pristine) and that still holds the OLD factory
+	-- contents (never edited by the player) is moved to the new ones (1.0.x, 1.1.0 and 1.1.1 factory contents are all recognised)
+	if lcc_curve.SLOT_RANGE[slot] then
+		local cur = lcc_curve.decode(val, cat, slot)
+		local same = false
+		for legacy = 1, 3 do
+			local old = lcc_curve.factory(cat, slot, legacy)
+			local eq = true
+			for k, v in pairs(old) do
+				if cur[k] ~= v then eq = false break end
+			end
+			if eq then same = true break end
+		end
+		if same then return factory_string(cat, slot) end
+	end
+	return val
+end
+
+-- runs when a preset is picked, before MCM copies the preset's values into the sliders:
+-- load the slot's current (possibly player-edited) contents into the table MCM is about to read
+function on_preset_select(path, opt, value, attrs)
+	local cat = attrs and attrs.lcc_cat
+	if not (cat and attrs.presets and attrs.presets[value]) then return end
+	local ok, err = pcall(function()
+		attrs.presets[value] = lcc_curve.decode(read_store(cat, value), cat, value)
+	end)
+	if not ok then printf("!lcc_ui: preset load error: %s", tostring(err)) end
+end
+
+local function save_preset(dlg, cat)
+	local ok, err = pcall(function()
+		local base = lcc_curve.page_path(cat)
+		local get = make_getter(cat, nil, dlg)
+		local slot = get("preset")
+		local known = false
+		for _, s in ipairs(lcc_curve.SLOTS) do if s == slot then known = true end end
+		if not known then return end
+		local t = {}
+		for _, key in ipairs(lcc_curve.KEYS) do
+			for _, f in ipairs(lcc_curve.FIELDS) do t[key .. "_" .. f] = get(key .. "_" .. f) end
+		end
+		local str = lcc_curve.encode(t)
+		local v = ui_mcm.get_opt_table(base .. "/store_" .. slot)
+		if not v then return end
+		dlg:CacheValue(base, "store_" .. slot, str, v)
+		local pv = ui_mcm.get_opt_table(base .. "/preset")
+		if pv and pv.presets then pv.presets[slot] = lcc_curve.decode(str, cat, slot) end
+	end)
+	if not ok then printf("!lcc_ui: save preset error: %s", tostring(err)) end
+end
+function save_guns(dlg) save_preset(dlg, "guns") end
+function save_armor(dlg) save_preset(dlg, "armor") end
+
+-- MCM's Default button rebuilds the page with flags.def; the preset dropdown's hook sees it and also puts every
+-- preset slot back to its factory contents (as pending changes, like everything else Default does)
+function preset_hook(anchor, handlers, attrs, flags)
+	if not (flags and flags.def and attrs and attrs.lcc_cat) then return end
+	local cat = attrs.lcc_cat
+	local dlg = mcm_window()
+	if not dlg then return end
+	local base = lcc_curve.page_path(cat)
+	for _, slot in ipairs(lcc_curve.SLOTS) do
+		local v = ui_mcm.get_opt_table(base .. "/store_" .. slot)
+		if v then pcall(dlg.CacheValue, dlg, base, "store_" .. slot, factory_string(cat, slot), v) end
+	end
+	if attrs.presets then attrs.presets = make_presets(cat) end
+end
+
+------------------------------------------------------------
+-- Pages
+------------------------------------------------------------
+
+function page(cat)
+	hook_menu()
+	local gr = {}
+	local function add(t) gr[#gr + 1] = t end
+
+	-- the first element of a page: its hook runs at the start of every page build
+	add({ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_lcc_header_" .. cat, size = { 512, 50 }, spacing = 20,
+		lcc_cat = cat, ui_hook_functor = { page_start } })
+	add({ id = "preset", type = "preset", val = 0, def = "custom", hint = "lcc_preset",
+		content = PRESET_CONTENT, presets = make_presets(cat), lcc_cat = cat,
+		on_selection_functor = { on_preset_select }, ui_hook_functor = { preset_hook } })
+	add({ id = "save_preset", type = "button", hint = "lcc_save", functor_ui = { (cat == "guns") and save_guns or save_armor } })
+	add({ id = "interpolate", type = "button", hint = "lcc_interp", functor_ui = { (cat == "guns") and interp_guns or interp_armor } })
+	if cat == "armor" then
+		add({ id = "inventory_outfits", type = "check", val = 1, def = false, hint = "lcc_inv" })
+	end
+
+	-- Zombied first, then the ranks from Novice up
+	local order = { "zombied", "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend" }
+	for _, key in ipairs(order) do
+		local d = lcc_curve.DEFAULTS[cat][key]
+		add({ id = "div_" .. key, type = "line" })
+		add({ id = key .. "_title", type = "title", text = "ui_mcm_lcc_rank_" .. key,
+			clr = (key == "zombied") and { 255, 225, 45, 45 } or { 255, 230, 200, 110 } })
+		add({ id = key .. "_graph", type = "image", link = "ui\\lcc_px", size = { GW, GH }, stretch = true,
+			lcc_cat = cat, lcc_key = key, ui_hook_functor = { graph_hook } })
+		local function track(name, mn, mx, def)
+			add({ id = key .. "_" .. name, type = "track", val = 2, min = mn, max = mx, step = 1, def = def,
+				hint = "lcc_" .. name, lcc_cat = cat, lcc_key = key, on_selection_functor = { on_change } })
+		end
+		track("min", 1, 100, d[1])
+		track("max", 1, 100, d[2])
+		track("peak", 0, 100, 50)
+		track("sharp", 0, 100, 0)
+	end
+
+	-- hidden storage of the preset slots (never shown; saved, reset and discarded together with the page)
+	for _, slot in ipairs(lcc_curve.SLOTS) do
+		add({ id = "store_" .. slot, type = "input", val = 0, def = factory_string(cat, slot), precondition = { never } })
+	end
+
+	return { id = cat .. "_curve", sh = true, gr = gr }
+end
+
+function ammo_page()
+	return { id = "ammo", sh = true, gr = {
+		{ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_dph_loot_cond_ammo", size = { 512, 50 }, spacing = 20 },
+		{ id = "factor", type = "track", val = 2, min = 1, max = 20, step = 1, def = 1 },
+		{ id = "disable_bad", type = "check", val = 1, def = true },
+	} }
+end
+
+------------------------------------------------------------
+-- Graph: fixed 1..100 % axis, bars show the curve between min and max, red lines mark min and max
+------------------------------------------------------------
+
+local xml_cache = nil
+local function xml()
+	if not xml_cache then
+		xml_cache = CScriptXmlInit()
+		xml_cache:ParseFile("ui_lcc.xml")
+	end
+	return xml_cache
+end
+
+local function vec(x, y) return vector2():set(x, y) end
+
+local function pixel(parent, x, y, w, h, color)
+	local st = xml():InitStatic("pixel", parent)
+	st:SetWndPos(vec(x, y))
+	st:SetWndSize(vec(math.max(w, 1), math.max(h, 1)))
+	st:SetTextureColor(argb(color))
+	return st
+end
+
+local function label(parent, template, x, y, w, str)
+	local t = xml():InitTextWnd(template, parent)
+	t:SetWndPos(vec(x, y))
+	t:SetWndSize(vec(w, LABEL_H))
+	t:SetText(str)
+	return t
+end
+
+-- graphs currently on screen: registry[cat][key] = graph. Controls are re-created every time MCM
+-- builds a page and the old ones are destroyed, so the registry is emptied at the start of every build
+-- (page_start) and dropped if a refresh ever fails.
+local registry = { guns = {}, armor = {} }
+
+function page_start(anchor, handlers, attrs, flags)
+	if attrs and attrs.lcc_cat and registry[attrs.lcc_cat] then registry[attrs.lcc_cat] = {} end
+end
+
+local ox = 10   -- MCM shifts the container 10 units left of the image
+
+local function axis_x(g, pct)
+	if pct < 1 then pct = 1 elseif pct > 100 then pct = 100 end
+	return g.x0 + (pct - 1) / 99 * g.w
+end
+
+local function refresh_graph(g, get)
+	local mn, mx, pk, sh = lcc_curve.effective(get, g.cat, g.key)
+	if not (mn and mx and pk and sh) then return end
+	if mx < mn then mn, mx = mx, mn end
+
+	local dens, top = {}, 0
+	for j = 1, g.n do
+		local p = g.ps[j]
+		local d = 0
+		if p >= mn - 1e-9 and p <= mx + 1e-9 then
+			d = (mx > mn) and lcc_curve.density((p - mn) / (mx - mn), pk / 100, sh) or 1
+		end
+		dens[j] = d
+		if d > top then top = d end
+	end
+	for j = 1, g.n do
+		local bar = g.bars[j]
+		if top <= 0 or dens[j] <= 0 then
+			bar:Show(false)
+		else
+			local h = math.max(dens[j] / top * g.plot_h, 1)
+			bar:Show(true)
+			bar:SetWndSize(vec(g.bw, h))
+			bar:SetWndPos(vec(axis_x(g, g.ps[j]) - g.bw / 2, g.base_y - h))
+			bar:SetTextureColor(argb(COL.bar))
+		end
+	end
+
+	g.line_min:SetWndPos(vec(axis_x(g, mn) - 1, g.plot_top))
+	g.line_max:SetWndPos(vec(axis_x(g, mx) - 1, g.plot_top))
+
+	local peak_pct = mn + pk / 100 * (mx - mn)
+	local str = string.format("%s %d-%d%%   %s %d%%", game.translate_string("ui_lcc_range"),
+		math.floor(mn + 0.5), math.floor(mx + 0.5), game.translate_string("ui_lcc_peak"), math.floor(peak_pct + 0.5))
+	g.info:SetText(str)
+end
+
+local function build_graph(anchor, handlers, attrs)
+	local cat, key = attrs.lcc_cat, attrs.lcc_key
+	if handlers and handlers.pic then
+		handlers.pic:SetTextureColor(argb({ 0, 255, 255, 255 }))   -- the image itself stays invisible
+	end
+	local g = { cat = cat, key = key, bars = {}, ps = {} }
+	g.x0 = ox + PAD
+	g.w = GW - 2 * PAD
+	g.plot_top = INFO_H + 6
+	g.base_y = GH - LABEL_H - TICK_H - 4
+	g.plot_h = g.base_y - g.plot_top
+	g.bw = math.max(STEP / 99 * g.w - 1, 1)
+
+	pixel(anchor, ox, 0, GW, GH, COL.plate)
+	local p = 1
+	while p <= 100 do
+		g.ps[#g.ps + 1] = p
+		g.bars[#g.bars + 1] = pixel(anchor, axis_x(g, p) - g.bw / 2, g.base_y - 1, g.bw, 1, COL.bar)
+		p = p + STEP
+	end
+	g.n = #g.ps
+
+	pixel(anchor, g.x0 - 2, g.base_y, g.w + 4, 1, COL.axis)
+	for _, t in ipairs(TICKS) do
+		local x = axis_x(g, t)
+		pixel(anchor, x, g.base_y, 1, TICK_H, COL.axis)
+		local ly = g.base_y + TICK_H + 1
+		if t == 1 then
+			label(anchor, "label_c", x - 20, ly, 40, "1%")
+		elseif t == 100 then
+			label(anchor, "label_r", ox + GW - 4 - 50, ly, 50, "100%")
+		else
+			label(anchor, "label_c", x - 15, ly, 30, tostring(t))
+		end
+	end
+
+	-- min / max limits on top of the bars
+	g.line_min = pixel(anchor, g.x0, g.plot_top, 2, g.plot_h, COL.limit)
+	g.line_max = pixel(anchor, g.x0, g.plot_top, 2, g.plot_h, COL.limit)
+	g.info = label(anchor, "label_c", ox, 3, GW, "")
+
+	registry[cat][key] = g
+	refresh_graph(g, make_getter(cat))
+end
+
+function graph_hook(anchor, handlers, attrs, flags)
+	if not (anchor and attrs and attrs.lcc_cat and registry[attrs.lcc_cat]) then return end
+	local ok, err = pcall(build_graph, anchor, handlers, attrs)
+	if not ok then printf("!lcc_ui: graph error: %s", tostring(err)) end
+end
+
+-- keep min <= max: when one slider is dragged past the other, the other one is pushed along
+local pushing = false
+local function keep_order(cat, key, opt, value)
+	if pushing or not key or type(value) ~= "number" then return end
+	local which = (opt == key .. "_min") and "min" or (opt == key .. "_max") and "max" or nil
+	if not which then return end
+	local other = key .. ((which == "min") and "_max" or "_min")
+	local base = lcc_curve.page_path(cat)
+	local get = make_getter(cat, { [opt] = value })
+	local ov = tonumber(get(other))
+	if not ov then return end
+	if (which == "min" and value <= ov) or (which == "max" and value >= ov) then return end
+	local dlg = mcm_window()
+	local v = ui_mcm.get_opt_table(base .. "/" .. other)
+	if not (dlg and v) then return end
+	pushing = true
+	local ok, err = pcall(function()
+		dlg:CacheValue(base, other, value, v)
+		local t = dlg._Track and dlg._Track[base .. "/" .. other]
+		if t then   -- move the visible slider too, and tell MCM's change detection it already knows the value
+			t.ctrl:SetFValue(value)
+			t.txt:SetText(value)
+			t.value = value
+		end
+	end)
+	pushing = false
+	if not ok then printf("!lcc_ui: keep_order error: %s", tostring(err)) end
+end
+
+-- called by MCM on every unsaved change of a slider that carries on_selection_functor
+function on_change(path, opt, value, attrs)
+	local cat = attrs and attrs.lcc_cat
+	local reg = cat and registry[cat]
+	if not cat then return end
+	keep_order(cat, attrs.lcc_key, opt, value)
+	if not (reg and next(reg)) then return end
+	local ok, err = pcall(function()
+		local key = attrs.lcc_key
+		if key and reg[key] then refresh_graph(reg[key], make_getter(cat, { [opt] = value })) end
+	end)
+	if not ok then
+		printf("!lcc_ui: refresh error: %s", tostring(err))
+		registry[cat] = {}
+	end
+end
+
+-- "Autofill" button: Trainee..Master get values blended between the current Novice and Legend values.
+-- The page is NOT rebuilt here: the button is still being clicked, and destroying it mid-click crashes the game
+-- (that was the 0.3.0 crash). The existing sliders are moved in place instead.
+local function interpolate(dlg, cat)
+	local ok, err = pcall(function()
+		local base = lcc_curve.page_path(cat)
+		local get = make_getter(cat, nil, dlg)
+		for key, idx in pairs(lcc_curve.RANK_INDEX) do
+			if idx > 0 and idx < 7 then
+				local t = idx / 7
+				for _, f in ipairs(lcc_curve.FIELDS) do
+					local a, b = tonumber(get("novice_" .. f)), tonumber(get("legend_" .. f))
+					local v = ui_mcm.get_opt_table(base .. "/" .. key .. "_" .. f)
+					if a and b and v then
+						local val = math.floor(a + (b - a) * t + 0.5)
+						if val < v.min then val = v.min elseif val > v.max then val = v.max end
+						dlg:CacheValue(base, key .. "_" .. f, val, v)   -- also redraws that rank's graph
+						local tr = dlg._Track and dlg._Track[base .. "/" .. key .. "_" .. f]
+						if tr then
+							tr.ctrl:SetFValue(val)
+							tr.txt:SetText(val)
+							tr.value = val
+						end
+					end
+				end
+			end
+		end
+	end)
+	if not ok then printf("!lcc_ui: interpolate error: %s", tostring(err)) end
+end
+function interp_guns(dlg) interpolate(dlg, "guns") end
+function interp_armor(dlg) interpolate(dlg, "armor") end

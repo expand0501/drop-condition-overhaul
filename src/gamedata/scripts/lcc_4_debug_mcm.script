@@ -1,0 +1,7 @@
+function on_mcm_load()
+	return { id = "lcc_debug", sh = true, gr = {
+		{ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_lcc_dbg_header", size = { 512, 50 }, spacing = 20 },
+		{ id = "log", type = "check", val = 1, def = false, hint = "lcc_dbg_log" },
+		{ id = "pda", type = "check", val = 1, def = false, hint = "lcc_dbg_pda" },
+	} }, "dph_loot_cond"
+end

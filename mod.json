@@ -1,0 +1,10 @@
+{
+  "name": "Drop Condition Overhaul",
+  "version": "1.2.1",
+  "zip": "Drop Condition Overhaul by Expand {version}",
+  "zipLegacy": ["DropConditionOverhaul_{version}"],
+  "versionFiles": [
+    "src/README.txt",
+    "src/gamedata/scripts/lcc_curve.script"
+  ]
+}

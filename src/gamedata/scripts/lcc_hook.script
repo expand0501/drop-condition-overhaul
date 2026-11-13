@@ -1,0 +1,130 @@
+-- Loot Condition Curves: replaces the condition rolls of death_manager (GAMMA Economy copy) with curve rolls.
+-- Wraps three functions at game start instead of shipping another death_manager.script.
+
+local wrapped = {}
+local in_cosmetics = false
+
+local function npc_key(npc)
+	local ok, comm = pcall(npc.character_community, npc)
+	if ok and comm == "zombied" then return "zombied" end
+	local rank = ranks.get_obj_rank_name(npc)
+	if rank and lcc_curve.RANK_INDEX[rank] then return rank end
+	return nil
+end
+
+local function wrap(name, make)
+	local dm = death_manager
+	local cur = dm and dm[name]
+	if type(cur) ~= "function" then
+		printf("!lcc_hook: death_manager.%s not found, not patched", name)
+		return false
+	end
+	if wrapped[cur] then return true end
+	local w = make(cur)
+	wrapped[w] = true
+	dm[name] = w
+	return true
+end
+
+local function install()
+	local a = wrap("set_weapon_drop_condition", function(orig)
+		return function(npc, itm, ...)
+			orig(npc, itm, ...)
+			local ok, err = pcall(function()
+				local key = npc_key(npc)
+				if not key then return end
+				local c = lcc_curve.roll("guns", key, 5)
+				if c then
+					itm:set_condition(c)
+					lcc_curve.dlog("%s [%s]: gun %s -> %d%%", tostring(npc:character_name()), key, tostring(itm:section()), math.floor(c * 100 + 0.5))
+				end
+			end)
+			if not ok then printf("!lcc_hook: weapon roll failed: %s", tostring(err)) end
+		end
+	end)
+
+	local b = wrap("spawn_cosmetics", function(orig)
+		return function(npc, npc_id, npc_comm, npc_rank, visual, rand_condition)
+			in_cosmetics = true
+			local ok, res = pcall(orig, npc, npc_id, npc_comm, npc_rank, visual, rand_condition)
+			in_cosmetics = false
+			if not ok then error(res, 0) end
+			return res
+		end
+	end)
+
+	local c = wrap("spawn_with_condition", function(orig)
+		return function(npc, section, condition)
+			if in_cosmetics then
+				local ok, key = pcall(npc_key, npc)
+				if ok and key then
+					local rolled = lcc_curve.roll("armor", key)
+					if rolled then condition = rolled end
+					lcc_curve.dlog("%s [%s]: armor/helmet %s -> %d%%", tostring(npc:character_name()), key, tostring(section), math.floor(condition * 100 + 0.5))
+				end
+			end
+			return orig(npc, section, condition)
+		end
+	end)
+
+	local d = wrap("get_condition_by_rank", function(orig)
+		return function(rank, coef)
+			local ok, on = pcall(ui_mcm.get, lcc_curve.MCM_ROOT .. "/armor_curve/inventory_outfits")
+			if ok and on == true and rank and lcc_curve.RANK_INDEX[rank] then
+				local rolled = lcc_curve.roll("armor", rank)
+				if rolled then return rolled end
+			end
+			return orig(rank, coef)
+		end
+	end)
+
+	-- The Economy death_manager still reads dph_loot_cond/weapon|outfit/<rank>_min|max. With dph disabled those
+	-- paths do not exist, so answer them with dph's default numbers instead of letting MCM return nil.
+	local e = false
+	local cur_get = ui_mcm and ui_mcm.get
+	if type(cur_get) == "function" then
+		if wrapped[cur_get] then
+			e = true
+		else
+			local primed = false
+			local sbyte, sfind = string.byte, string.find
+			local function w(id)
+				-- fast path: every other mod's MCM read passes through here. First byte check ('d' = 100) and an
+				-- anchored find: no substring is created, so other mods' reads cost almost nothing
+				if type(id) == "string" and sbyte(id, 1) == 100 and sfind(id, "^dph_loot_cond/[wo]") then
+					local kind, key, which = string.match(id, "^dph_loot_cond/(%a+)/(%a+)_(m%a%a)$")
+					if kind == "weapon" or kind == "outfit" then
+						if not primed then
+							primed = true
+							pcall(cur_get, lcc_curve.MCM_ROOT .. "/armor_curve/inventory_outfits")   -- makes sure MCM is initialised
+						end
+						if not ui_mcm.check_opt_table(id) then
+							local d = lcc_curve.DEFAULTS[(kind == "weapon") and "guns" or "armor"][key]
+							if d then return (which == "min") and d[1] or d[2] end
+						end
+					end
+				end
+				return cur_get(id)
+			end
+			wrapped[w] = true
+			ui_mcm.get = w
+			e = true
+		end
+	end
+
+	printf("lcc_hook: weapon=%s cosmetics=%s spawn=%s inventory=%s legacy_get=%s", tostring(a), tostring(b), tostring(c), tostring(d), tostring(e))
+end
+
+-- Installed twice on purpose: at game start, and again once the level is up. Other mods (for example
+-- "Outfit Drop Chance") replace death_manager functions when their own script loads, which can happen after
+-- this mod's game start and would silently drop our patch. Re-wrapping is harmless: a function that is already
+-- ours is skipped.
+local function reinstall()
+	local ok, err = pcall(install)
+	if not ok then printf("!%s: reinstall failed: %s", "lcc_hook", tostring(err)) end
+end
+
+function on_game_start()
+	reinstall()
+	RegisterScriptCallback("actor_on_first_update", reinstall)
+end

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="ui_mcm_menu_dph_loot_cond"><text>Переработка состояния дропа</text></string>
+	<string id="ui_mcm_menu_guns_curve"><text>Оружие</text></string>
+	<string id="ui_mcm_menu_armor_curve"><text>Броня и шлемы</text></string>
+	<string id="ui_mcm_menu_ammo"><text>Патроны</text></string>
+	<string id="ui_mcm_lcc_header_guns"><text>Состояние оружия на трупах NPC</text></string>
+	<string id="ui_mcm_lcc_header_armor"><text>Состояние брони и шлемов на трупах NPC</text></string>
+	<string id="ui_mcm_lcc_preset"><text>Пресет</text></string>
+	<string id="ui_mcm_lcc_preset_desc"><text>Заполняет все ползунки этой страницы выбранным пресетом. Потом ползунки можно менять и сохранять обратно в пресет кнопкой ниже.</text></string>
+	<string id="ui_mcm_lcc_interp"><text>Автозаполнение значений между Новичком и Легендой</text></string>
+	<string id="ui_mcm_lcc_interp_desc"><text>Заполняет средние ранги за вас. Сначала настройте Новичка и Легенду, затем нажмите эту кнопку. Ученик, Опытный, Профессионал, Ветеран, Эксперт и Мастер получат минимум, максимум, положение пика и остроту, равномерно распределённые между этими двумя рангами (Ученик ближе всего к Новичку, Мастер - к Легенде). Один раз перезаписывает ползунки этих шести рангов, потом их можно подправить вручную. Зомбированные не меняются. Как и остальные изменения, сохраняется после нажатия «Принять».</text></string>
+	<string id="ui_mcm_lcc_inv"><text>Менять и броню, уже лежащую в инвентаре NPC</text></string>
+	<string id="ui_mcm_lcc_inv_desc"><text>Выкл.: броня и шлемы, которые NPC уже несёт (например, снятые с других NPC), сохраняют состояние по правилам игры. Вкл.: к ним тоже применяются кривые этой страницы.</text></string>
+	<string id="ui_mcm_lcc_min"><text>Минимальное состояние, %</text></string>
+	<string id="ui_mcm_lcc_min_desc"><text>Самое низкое состояние, с которым у этого ранга может выпасть предмет.</text></string>
+	<string id="ui_mcm_lcc_max"><text>Максимальное состояние, %</text></string>
+	<string id="ui_mcm_lcc_max_desc"><text>Самое высокое состояние, с которым у этого ранга может выпасть предмет.</text></string>
+	<string id="ui_mcm_lcc_peak"><text>Положение пика, % диапазона</text></string>
+	<string id="ui_mcm_lcc_peak_desc"><text>Где находится самое вероятное состояние между минимумом (0) и максимумом (100).</text></string>
+	<string id="ui_mcm_lcc_sharp"><text>Острота пика</text></string>
+	<string id="ui_mcm_lcc_sharp_desc"><text>0 даёт одинаковый шанс на всём диапазоне. Чем больше значение, тем уже пик.</text></string>
+	<string id="ui_mcm_lcc_rank_novice"><text>Новичок</text></string>
+	<string id="ui_mcm_lcc_rank_trainee"><text>Ученик</text></string>
+	<string id="ui_mcm_lcc_rank_experienced"><text>Опытный</text></string>
+	<string id="ui_mcm_lcc_rank_professional"><text>Профессионал</text></string>
+	<string id="ui_mcm_lcc_rank_veteran"><text>Ветеран</text></string>
+	<string id="ui_mcm_lcc_rank_expert"><text>Эксперт</text></string>
+	<string id="ui_mcm_lcc_rank_master"><text>Мастер</text></string>
+	<string id="ui_mcm_lcc_rank_legend"><text>Легенда</text></string>
+	<string id="ui_mcm_lcc_rank_zombied"><text>Зомбированный</text></string>
+	<string id="ui_mcm_dph_loot_cond_ammo"><text>Патроны</text></string>
+	<string id="ui_mcm_dph_loot_cond_ammo_factor"><text>Количество</text></string>
+	<string id="ui_mcm_dph_loot_cond_ammo_disable_bad"><text>Не спавнить старые патроны</text></string>
+	<string id="ui_lcc_peak"><text>Пик на</text></string>
+
+	<string id="ui_mcm_lst_lcc_p_custom"><text>Свой пресет</text></string>
+	<string id="ui_mcm_lst_lcc_p_default"><text>Стандартная GAMMA</text></string>
+	<string id="ui_mcm_lst_lcc_p_enhanced"><text>Улучшенная GAMMA</text></string>
+	<string id="ui_mcm_lst_lcc_p_bell"><text>Колокол посередине</text></string>
+	<string id="ui_mcm_lst_lcc_p_worn"><text>В основном изношенное</text></string>
+	<string id="ui_mcm_lst_lcc_p_pristine"><text>В основном хорошее</text></string>
+	<string id="ui_mcm_lcc_save"><text>Сохранить текущие значения в выбранный пресет</text></string>
+	<string id="ui_mcm_lcc_save_desc"><text>Записывает все ползунки этой страницы (все ранги) в пресет, выбранный выше, заменяя его прежнее содержимое. Как и остальные изменения MCM, сохраняется после нажатия «Принять». «Свой пресет» - безопасное место для экспериментов. Кнопка «По умолчанию» возвращает все пресеты к исходным значениям.</text></string>
+	<string id="ui_lcc_range"><text>Диапазон</text></string>
+	<string id="ui_mcm_dph_loot_cond_ammo_factor_desc"><text>Умножает количество патронов, которое NPC несут при смерти. Каждый раз, когда игра выдаёт убитому NPC пачку патронов для одного из его оружий, число патронов умножается на это значение. При 1 количество обычное, при 2 вдвое больше, при 3 втрое и так до 20. Влияет только на патроны для оружия, но не на гранаты для подствольников.</text></string>
+	<string id="ui_mcm_dph_loot_cond_ammo_disable_bad_desc"><text>У некоторых видов патронов есть изношенный вариант низкого качества, внутреннее название которого оканчивается на _bad. Если включено, NPC получают обычную версию этих патронов. Количество не меняется.</text></string>
+	<string id="ui_mcm_menu_lcc_debug"><text>Отладка</text></string>
+	<string id="ui_mcm_lcc_dbg_header"><text>Параметры отладки</text></string>
+	<string id="ui_mcm_lcc_dbg_log"><text>Писать отладочные строки в лог</text></string>
+	<string id="ui_mcm_lcc_dbg_log_desc"><text>Пишет в лог игры строку с [DCO] для каждого оружия, брони и шлема, чьё состояние этот мод выбирает на убитом NPC, и для каждого обысканного трупа.</text></string>
+	<string id="ui_mcm_lcc_dbg_pda"><text>Сообщение в КПК при обыске трупа</text></string>
+	<string id="ui_mcm_lcc_dbg_pda_desc"><text>Показывает сообщение в КПК, когда вы впервые берёте что-либо с убитого NPC: имя, ранг, а также оружие, броня и шлемы на трупе с их состоянием. Для тестирования.</text></string>
+</string_table>

@@ -1,0 +1,17 @@
+-- Loads after dph's own ammo page (its file name sorts earlier), if dph is still enabled: then dph's page is used and
+-- ours is skipped, instead of two pages with the same id fighting each other.
+function on_mcm_load(options)
+	if type(options) == "table" then
+		for _, c in ipairs(options) do
+			if type(c) == "table" and c.id == "dph_loot_cond" and type(c.gr) == "table" then
+				for _, p in ipairs(c.gr) do
+					if type(p) == "table" and p.id == "ammo" then
+						printf("lcc: another mod already provides dph_loot_cond/ammo, using it")
+						return
+					end
+				end
+			end
+		end
+	end
+	return lcc_ui.ammo_page(), "dph_loot_cond"
+end

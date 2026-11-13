@@ -1,0 +1,65 @@
+Drop Condition Overhaul 1.2.1
+
+WHAT IT DOES
+Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
+guns, and armor + helmets, separately, for each NPC rank plus Zombied. Ammo options are carried over.
+
+INSTALL (Mod Organizer 2)
+1. Install this zip as a new mod.
+2. DISABLE "152- Configurable loot condition - dph" (this mod keeps the old dph paths working by itself; do not run both).
+3. Keep "G.A.M.M.A. Economy" enabled. Its death_manager.script stays the active one; this mod does not replace it.
+4. Start the game, open MCM > Drop Condition Overhaul. Tabs, in order: Armor, Guns, Ammo, Debug.
+
+HOW TO USE
+- Each rank has a graph with 4 sliders: minimum %, maximum %, peak position (% of the range), peak sharpness.
+  Sharpness 0 = flat like the old mod. The graph's horizontal axis spans minimum to maximum.
+- Preset: fills all sliders of the page. Interpolate: ranks Trainee..Master blend between Novice and Legend and
+  ignore their own sliders (their graph turns grey-blue).
+- Armor page: "Also change outfits already in NPC inventory" is OFF by default (those keep the game's roll).
+- Guns keep dph's 5% floor. Only newly dropped loot is affected.
+
+IF SOMETHING BREAKS
+Send the lines containing "lcc" from the game log (appdata/logs/xray_*.log) and say what you saw.
+
+LANGUAGES
+English (eng) and Russian (rus) strings are both included; the game picks the one matching its language setting.
+
+IF THE MENU LOOKS WRONG
+Send the lines containing "lcc" from your log (appdata/logs), and say whether dph is really disabled.
+
+PRESETS
+The Preset dropdown has six slots: Custom preset, Default GAMMA, Enhanced GAMMA, Bell around the middle,
+Mostly worn, Mostly good. Picking one fills all sliders of the page. Change the sliders, then press
+"Save current values into the selected preset" (and Accept) to overwrite that slot. Custom preset is the
+safe slot for your own experiments. MCM's Default button restores every slot and every slider.
+Default GAMMA / Enhanced GAMMA use dph's per-rank min/max. The other three keep one wide min/max for every rank
+(Zombied is lower) and move the peak up with the rank, so higher ranks drop better gear. Typical drop (the
+middle 90% of drops lie about 10 points either side):
+- Bell around the middle (5-95%):  Novice 30%, Trainee 36%, Experienced 41%, Professional 47%, Veteran 53%,
+                                   Expert 59%, Master 64%, Legend 70%. Zombied 25% (5-70%).
+- Mostly worn (5-80%):             Novice 25% ... Legend 45%. Zombied 20% (5-50%).
+- Mostly good (10-100%):           Novice 65% ... Legend 85%. Zombied 55% (10-80%).
+Slots you edited and saved yourself are never touched; only slots still holding an old factory version (1.0.x, 1.1.0 or 1.1.1) are updated.
+
+AUTOFILL BUTTON
+"Autofill values between Novice and Legend" fills Trainee..Master once, from the current Novice and Legend values
+(inside whatever preset you have loaded). Adjust the sliders afterwards as you like. Zombied is not touched.
+
+MIN / MAX
+If you drag minimum above maximum, maximum follows (and the other way round), so min never exceeds max.
+
+SHARPNESS
+At sharpness 100 about 95% of drops now fall within roughly 10% of the condition range (e.g. 1-100 -> about 46-55).
+Values up to about 50 look like before.
+
+DEBUG (MCM > Drop Condition Overhaul > Debug)
+Both options are OFF by default and only meant for testing.
+- "Write debug lines to the log": "[DCO]" lines for every gun / armor condition rolled on a dead NPC and for every
+  gun, armor or helmet you take from a corpse (the game rolls loot twice per corpse; the last roll is the one you get).
+- "Show PDA message when looting a corpse": name, rank, and the gun / armor / helmet you just took, with condition.
+
+NOTES
+- The mod keeps the Economy death_manager's old dph_loot_cond/weapon|outfit paths answered with dph's defaults,
+  so no other mod needs changes.
+- Gun parts: the game spreads part conditions around the gun's overall condition, so a low roll gives worn parts.
+  "Guns Have No Condition" only changes the displayed overall condition on pickup.
