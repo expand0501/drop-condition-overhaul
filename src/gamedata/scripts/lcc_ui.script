@@ -177,8 +177,8 @@ function page(cat)
 		on_selection_functor = { on_preset_select }, ui_hook_functor = { preset_hook } })
 	add({ id = "save_preset", type = "button", hint = "lcc_save", functor_ui = { (cat == "guns") and save_guns or save_armor } })
 	add({ id = "interpolate", type = "button", hint = "lcc_interp", functor_ui = { (cat == "guns") and interp_guns or interp_armor } })
-	if cat == "armor" then
-		add({ id = "inventory_outfits", type = "check", val = 1, def = false, hint = "lcc_inv" })
+	if cat == "guns" then
+		add({ id = "build_parts", type = "check", val = 1, def = true, hint = "lcc_parts" })
 	end
 
 	-- Zombied first, then the ranks from Novice up

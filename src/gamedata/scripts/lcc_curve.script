@@ -2,7 +2,7 @@
 -- Curve model: Beta-like density on [min, max]. peak = mode position inside the range (0..100 %),
 -- sharp = concentration (0 = flat/uniform, 100 = narrow peak). Always a single peak, never an "M".
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 
 RANKS = { "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend" }
 KEYS  = { "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend", "zombied" }
@@ -164,7 +164,8 @@ end
 
 -- parameters of a rank for a category ("guns" / "armor"), given a value getter get(name) -> number
 function effective(get, cat, key)
-	local function p(name) return tonumber(get(key .. "_" .. name)) end
+	-- extra parentheses: MCM returns no value at all for an unknown option, and tonumber() without an argument errors
+	local function p(name) return tonumber((get(key .. "_" .. name))) end
 	return p("min"), p("max"), p("peak"), p("sharp")
 end
 

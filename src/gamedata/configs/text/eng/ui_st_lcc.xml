@@ -15,8 +15,8 @@
 	<string id="ui_mcm_lcc_preset_desc"><text>Fills every slider on this page with the chosen preset. You can change the sliders afterwards and save them back into a preset with the button below.</text></string>
 	<string id="ui_mcm_lcc_interp"><text>Autofill values between Novice and Legend</text></string>
 	<string id="ui_mcm_lcc_interp_desc"><text>Fills in the middle ranks for you. Set up Novice and Legend first, then press this button. Trainee, Experienced, Professional, Veteran, Expert and Master get their min, max, peak position and sharpness spread evenly between those two (Trainee ends up closest to Novice, Master closest to Legend). It overwrites the sliders of those six ranks once, so you can fine-tune them afterwards. Zombied is not changed. Like other changes, it is kept when you press Accept.</text></string>
-	<string id="ui_mcm_lcc_inv"><text>Also change outfits already in NPC inventory</text></string>
-	<string id="ui_mcm_lcc_inv_desc"><text>Off: outfits and helmets an NPC already carries (for example looted from other NPCs) keep the game's own condition roll. On: they use this page's curves too.</text></string>
+	<string id="ui_mcm_lcc_parts"><text>Weapon parts follow the curve</text></string>
+	<string id="ui_mcm_lcc_parts_desc"><text>On: a dropped gun gets its parts (barrel, trigger...) built from the rolled condition at once. Off: the parts are built when the gun is first shown in an inventory window. A gun that reaches your bag without being shown (picked up from the ground, for example) gets parts as if it were 83 %, because GAMMA raises picked-up guns to 83 % first.</text></string>
 	<string id="ui_mcm_lcc_min"><text>Minimum condition, %</text></string>
 	<string id="ui_mcm_lcc_min_desc"><text>Lowest condition this rank can drop with.</text></string>
 	<string id="ui_mcm_lcc_max"><text>Maximum condition, %</text></string>

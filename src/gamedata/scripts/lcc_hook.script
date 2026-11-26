@@ -2,7 +2,9 @@
 -- Wraps three functions at game start instead of shipping another death_manager.script.
 
 local wrapped = {}
-local in_cosmetics = false
+-- Call depths of our wrappers. The second install (actor_on_first_update) can wrap another mod's wrapper that itself
+-- calls our first one (e.g. GAMMA Mags Reloaded's set_weapon_drop_condition): then only the outermost of ours rolls.
+local cos_depth, wpn_depth, swc_depth = 0, 0, 0
 
 local function npc_key(npc)
 	local ok, comm = pcall(npc.character_community, npc)
@@ -10,6 +12,35 @@ local function npc_key(npc)
 	local rank = ranks.get_obj_rank_name(npc)
 	if rank and lcc_curve.RANK_INDEX[rank] then return rank end
 	return nil
+end
+
+-- GAMMA builds a weapon's parts from its overall condition the first time the item is shown or evaluated, and never
+-- again afterwards. "Guns Have No Condition" raises a picked-up gun to 83 % before that, so a gun that reaches the player
+-- without being shown in an inventory window (picked up from the ground, for example) would get parts as if it were 83 %.
+-- Build them right after our roll instead, but only when the gun has none yet: the death manager runs again every time
+-- a corpse comes online (engine xr_motivator), and parts the player may already have seen must stay.
+local function build_parts(itm)
+	local on = ui_mcm and ui_mcm.get(lcc_curve.MCM_ROOT .. "/guns_curve/build_parts")
+	if on == false then return end
+	local ip = item_parts
+	if not (ip and type(ip.evaluate_parts) == "function") then return end
+	if se_load_var(itm:id(), nil, "parts") ~= nil then return end
+	ip.evaluate_parts(itm)
+end
+
+-- Other mods spawn their own items through spawn_with_condition while spawn_cosmetics runs (glowstick mods, the
+-- helmet parts of Outfit Drop Chance): only outfits and helmets get the armor curve. Class names: outfits EQU_STLK /
+-- E_STLK (clsid equ_stalker_s / equ_stalker), helmets E_HLMET / EQU_HLMT (equ_helmet_s / helmet).
+local WEARABLE_CLASS = { EQU_STLK = true, E_STLK = true, E_HLMET = true, EQU_HLMT = true }
+local wearable_cache = {}
+local function is_wearable(section)
+	local v = wearable_cache[section]
+	if v == nil then
+		local cls = section and ini_sys:section_exist(section) and ini_sys:r_string_ex(section, "class")
+		v = cls and WEARABLE_CLASS[cls] or false
+		wearable_cache[section] = v
+	end
+	return v
 end
 
 local function wrap(name, make)
@@ -29,7 +60,11 @@ end
 local function install()
 	local a = wrap("set_weapon_drop_condition", function(orig)
 		return function(npc, itm, ...)
-			orig(npc, itm, ...)
+			wpn_depth = wpn_depth + 1
+			local res = { pcall(orig, npc, itm, ...) }
+			wpn_depth = wpn_depth - 1
+			if not res[1] then error(res[2], 0) end
+			if wpn_depth > 0 then return unpack(res, 2, table.maxn(res)) end   -- an outer wrapper of ours rolls
 			local ok, err = pcall(function()
 				local key = npc_key(npc)
 				if not key then return end
@@ -37,17 +72,19 @@ local function install()
 				if c then
 					itm:set_condition(c)
 					lcc_curve.dlog("%s [%s]: gun %s -> %d%%", tostring(npc:character_name()), key, tostring(itm:section()), math.floor(c * 100 + 0.5))
+					build_parts(itm)
 				end
 			end)
 			if not ok then printf("!lcc_hook: weapon roll failed: %s", tostring(err)) end
+			return unpack(res, 2, table.maxn(res))
 		end
 	end)
 
 	local b = wrap("spawn_cosmetics", function(orig)
 		return function(npc, npc_id, npc_comm, npc_rank, visual, rand_condition)
-			in_cosmetics = true
+			cos_depth = cos_depth + 1
 			local ok, res = pcall(orig, npc, npc_id, npc_comm, npc_rank, visual, rand_condition)
-			in_cosmetics = false
+			cos_depth = cos_depth - 1
 			if not ok then error(res, 0) end
 			return res
 		end
@@ -55,7 +92,7 @@ local function install()
 
 	local c = wrap("spawn_with_condition", function(orig)
 		return function(npc, section, condition)
-			if in_cosmetics then
+			if cos_depth > 0 and swc_depth == 0 and is_wearable(section) then
 				local ok, key = pcall(npc_key, npc)
 				if ok and key then
 					local rolled = lcc_curve.roll("armor", key)
@@ -63,14 +100,19 @@ local function install()
 					lcc_curve.dlog("%s [%s]: armor/helmet %s -> %d%%", tostring(npc:character_name()), key, tostring(section), math.floor(condition * 100 + 0.5))
 				end
 			end
-			return orig(npc, section, condition)
+			swc_depth = swc_depth + 1
+			local ok, res = pcall(orig, npc, section, condition)
+			swc_depth = swc_depth - 1
+			if not ok then error(res, 0) end
+			return res
 		end
 	end)
 
 	local d = wrap("get_condition_by_rank", function(orig)
+		-- Outfits/helmets already in an NPC's inventory always get the curve too (since 1.2.2, no MCM option): the engine
+		-- re-runs the death manager whenever a corpse comes online, and by then the corpse's own outfit is one of those.
 		return function(rank, coef)
-			local ok, on = pcall(ui_mcm.get, lcc_curve.MCM_ROOT .. "/armor_curve/inventory_outfits")
-			if ok and on == true and rank and lcc_curve.RANK_INDEX[rank] then
+			if rank and lcc_curve.RANK_INDEX[rank] then
 				local rolled = lcc_curve.roll("armor", rank)
 				if rolled then return rolled end
 			end
@@ -96,7 +138,7 @@ local function install()
 					if kind == "weapon" or kind == "outfit" then
 						if not primed then
 							primed = true
-							pcall(cur_get, lcc_curve.MCM_ROOT .. "/armor_curve/inventory_outfits")   -- makes sure MCM is initialised
+							pcall(cur_get, lcc_curve.MCM_ROOT .. "/armor_curve/novice_min")   -- makes sure MCM is initialised
 						end
 						if not ui_mcm.check_opt_table(id) then
 							local d = lcc_curve.DEFAULTS[(kind == "weapon") and "guns" or "armor"][key]

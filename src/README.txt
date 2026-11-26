@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.2.1
+Drop Condition Overhaul 1.2.2
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
@@ -15,7 +15,7 @@ HOW TO USE
   Sharpness 0 = flat like the old mod. The graph's horizontal axis spans minimum to maximum.
 - Preset: fills all sliders of the page. Interpolate: ranks Trainee..Master blend between Novice and Legend and
   ignore their own sliders (their graph turns grey-blue).
-- Armor page: "Also change outfits already in NPC inventory" is OFF by default (those keep the game's roll).
+- Armor: outfits and helmets an NPC already carries (also ones looted from other NPCs) use the curves too.
 - Guns keep dph's 5% floor. Only newly dropped loot is affected.
 
 IF SOMETHING BREAKS
