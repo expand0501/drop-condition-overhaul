@@ -2,7 +2,7 @@
 -- Curve model: Beta-like density on [min, max]. peak = mode position inside the range (0..100 %),
 -- sharp = concentration (0 = flat/uniform, 100 = narrow peak). Always a single peak, never an "M".
 
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 
 RANKS = { "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend" }
 KEYS  = { "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend", "zombied" }

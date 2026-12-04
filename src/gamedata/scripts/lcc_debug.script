@@ -38,7 +38,7 @@ function on_take_from_box(box, item)
 	local want_pda, want_log = lcc_curve.debug_on("pda"), lcc_curve.debug_on("log")
 	if not (want_pda or want_log) then return end
 	local ok, err = pcall(function()
-		if not (box and item and db.actor) then return end
+		if not (box and item and db.actor and IsStalker(box) and not box:alive()) then return end
 		local iid = item:id()
 		if reported[iid] then return end
 		reported_n = reported_n + 1
@@ -57,14 +57,10 @@ end
 
 -- Fallback: GAMMA's loot screen reports moves through ActorMenu_on_item_after_move(npc_id, obj, mode, bag_from).
 function on_after_move(npc_id, obj, mode, bag_from)
+	if mode ~= "loot" or bag_from ~= EDDListType.iDeadBodyBag then return end
+	if type(npc_id) ~= "number" or not obj then return end
 	if not (lcc_curve.debug_on("pda") or lcc_curve.debug_on("log")) then return end
-	pcall(function()
-		if type(npc_id) ~= "number" or not obj then return end
-		local box = level.object_by_id(npc_id)
-		if not (box and IsStalker(box) and not box:alive()) then return end
-		if bag_from == 1 then return end -- 1 = moving INTO the corpse
-		on_take_from_box(box, obj)
-	end)
+	on_take_from_box(level.object_by_id(npc_id), obj)
 end
 
 function on_game_start()

@@ -1,7 +1,7 @@
 # Drop Condition Overhaul
 
 Replaces "152- Configurable loot condition - dph": condition of guns, armor and helmets on dead NPCs is rolled from
-a single-peak curve configured per rank in MCM instead of a uniform min/max roll. Released as 1.0.0, now 1.2.2 (released 2026-11-26).
+a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current local build 1.2.3.
 Shipped readme: `src/README.txt` (install, presets, sliders, debug options).
 
 ## Files
@@ -21,6 +21,7 @@ Appears in: `mod.json`, `src/README.txt` title, `VERSION` in `lcc_curve.script`.
 - 4 sliders per curve: min, max, peak position, peak sharpness; graph (≈50 bars) above each rank's sliders,
   live while dragging. MCM preset dropdown (6 slots), interpolation between Novice and Legend, autofill button.
 - dph's ammo options carried over (ammo amount multiplier, no old ammo).
+- MCM is required.
 - Keeps answering the old `dph_loot_cond/...` MCM paths, because "G.A.M.M.A. Economy"'s `death_manager.script`
   overrides dph's and must stay enabled. dph's mod is disabled, not deleted.
 - Outfits already in an NPC's inventory (possibly looted from other NPCs) always use the armor curve (Expand, 2026-11-26;
@@ -30,6 +31,14 @@ Appears in: `mod.json`, `src/README.txt` title, `VERSION` in `lcc_curve.script`.
 
 ## Check in game
 Enable MCM > Drop Condition Overhaul > Debug > "Write debug lines to the log" and search the log for `[DCO]`.
+
+### 1.2.3 regression checks
+- Set the Zombied armor min/max to 15% and the NPC's ordinary rank min/max to 80%. Check carried armor and a spawned
+  outfit after a Zombied corpse goes offline and comes back. Both should be 15%. An ordinary NPC of that rank should
+  still give 80%. A corpse that never comes back online or never has the target item leaves the check inconclusive.
+- With loot debug on, deposit a gun from the actor backpack into a dead stalker and take it back. Expect one
+  `[DCO] looted` line on pickup and zero on deposit. Keep the first transfer separate from the second to check timing.
+  The inventory interaction should be checked in MO2 with real mouse input.
 
 ## In-game test 2026-11-26 (1.2.1, profile `Claude Test`, `tools\autotest\run.ps1 -Suite dco`)
 Passed: curves per rank and Zombied on real corpses, dph defaults, 5 % gun floor, inventory outfits on/off, no MCM values,

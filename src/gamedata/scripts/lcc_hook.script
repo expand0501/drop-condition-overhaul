@@ -5,6 +5,13 @@ local wrapped = {}
 -- Call depths of our wrappers. The second install (actor_on_first_update) can wrap another mod's wrapper that itself
 -- calls our first one (e.g. GAMMA Mags Reloaded's set_weapon_drop_condition): then only the outermost of ours rolls.
 local cos_depth, wpn_depth, swc_depth = 0, 0, 0
+local inventory_zombied = false
+
+local function finish_inventory_pass(previous, ok, ...)
+	inventory_zombied = previous
+	if not ok then error((...), 0) end
+	return ...
+end
 
 local function npc_key(npc)
 	local ok, comm = pcall(npc.character_community, npc)
@@ -108,12 +115,22 @@ local function install()
 		end
 	end)
 
+	local inventory_pass = wrap("decide_items_to_keep", function(orig)
+		return function(npc, ...)
+			local previous = inventory_zombied
+			inventory_zombied = npc ~= nil and npc:character_community() == "zombied"
+			return finish_inventory_pass(previous, pcall(orig, npc, ...))
+		end
+	end)
+
 	local d = wrap("get_condition_by_rank", function(orig)
 		-- Outfits/helmets already in an NPC's inventory always get the curve too (since 1.2.2, no MCM option): the engine
 		-- re-runs the death manager whenever a corpse comes online, and by then the corpse's own outfit is one of those.
 		return function(rank, coef)
-			if rank and lcc_curve.RANK_INDEX[rank] then
-				local rolled = lcc_curve.roll("armor", rank)
+			local key = rank
+			if inventory_zombied and cos_depth == 0 then key = "zombied" end
+			if key == "zombied" or lcc_curve.RANK_INDEX[key] then
+				local rolled = lcc_curve.roll("armor", key)
 				if rolled then return rolled end
 			end
 			return orig(rank, coef)
@@ -154,7 +171,7 @@ local function install()
 		end
 	end
 
-	printf("lcc_hook: weapon=%s cosmetics=%s spawn=%s inventory=%s legacy_get=%s", tostring(a), tostring(b), tostring(c), tostring(d), tostring(e))
+	printf("lcc_hook: weapon=%s cosmetics=%s spawn=%s inventory=%s legacy_get=%s", tostring(a), tostring(b), tostring(c), tostring(d and inventory_pass), tostring(e))
 end
 
 -- Installed twice on purpose: at game start, and again once the level is up. Other mods (for example

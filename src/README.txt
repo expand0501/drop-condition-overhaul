@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.2.2
+Drop Condition Overhaul 1.2.3
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
@@ -8,7 +8,7 @@ INSTALL (Mod Organizer 2)
 1. Install this zip as a new mod.
 2. DISABLE "152- Configurable loot condition - dph" (this mod keeps the old dph paths working by itself; do not run both).
 3. Keep "G.A.M.M.A. Economy" enabled. Its death_manager.script stays the active one; this mod does not replace it.
-4. Start the game, open MCM > Drop Condition Overhaul. Tabs, in order: Armor, Guns, Ammo, Debug.
+4. Keep MCM enabled. In game, open MCM > Drop Condition Overhaul. Tabs, in order: Armor, Guns, Ammo, Debug.
 
 HOW TO USE
 - Each rank has a graph with 4 sliders: minimum %, maximum %, peak position (% of the range), peak sharpness.
