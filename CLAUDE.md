@@ -1,7 +1,7 @@
 # Drop Condition Overhaul
 
 Replaces "152- Configurable loot condition - dph": condition of guns, armor and helmets on dead NPCs is rolled from
-a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current local build 1.2.3.
+a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.2.3.
 Shipped readme: `src/README.txt` (install, presets, sliders, debug options).
 
 ## Files
@@ -39,6 +39,13 @@ Enable MCM > Drop Condition Overhaul > Debug > "Write debug lines to the log" an
 - With loot debug on, deposit a gun from the actor backpack into a dead stalker and take it back. Expect one
   `[DCO] looted` line on pickup and zero on deposit. Keep the first transfer separate from the second to check timing.
   The inventory interaction should be checked in MO2 with real mouse input.
+- 2026-12-05, 1.2.3 live link, MO2 `Test Profile`, isolated `claude_test`, Anomaly QUARK v1.5.2, run `20261205-002339`.
+  Verified a Zombied carried outfit at 15% and the ordinary veteran control at 80%. Both scenarios were inconclusive
+  overall because the corpse stayed online and the loot dialog did not open. Zero DCO Lua errors in the runner.
+- Follow-up `20261205-003154`, same build, profile, save and engine. Both scenarios passed all nine checks with
+  zero DCO Lua errors. The corpse inventory pass restored the Zombied outfit from 42% to 15%. The inventory move
+  handler transferred the gun in both directions, with zero messages on deposit and one log and one PDA tip on pickup.
+  ALife switching and mouse input were outside the follow-up run.
 
 ## In-game test 2026-11-26 (1.2.1, profile `Claude Test`, `tools\autotest\run.ps1 -Suite dco`)
 Passed: curves per rank and Zombied on real corpses, dph defaults, 5 % gun floor, inventory outfits on/off, no MCM values,
