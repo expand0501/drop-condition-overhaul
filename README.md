@@ -10,11 +10,11 @@ Guns, and armor + helmets, are set separately for each NPC rank plus Zombied, wi
 ## Features
 
 - Four sliders per rank: minimum %, maximum %, peak position and peak sharpness (0 = flat like the old mod).
-- Presets: Default GAMMA, Enhanced GAMMA, Bell around the middle, Mostly worn, Mostly good, plus a custom slot.
+- Presets: dph defaults, Peaked dph ranges, Bell around the middle, Mostly worn, Mostly good, plus a custom slot.
   You can save your own values into any slot.
 - "Autofill" fills the ranks between Novice and Legend from those two.
-- Ammo options from dph's mod are kept.
-- Only newly dropped loot is affected. Optional debug log and PDA messages for testing.
+- MCM ammo settings affect loose firearm rounds generated at death and on first search.
+- Outfits and helmets you put into a corpse keep their condition. Optional debug logs and PDA messages report gear pickups.
 
 ## Installation (Mod Organizer 2)
 
@@ -51,11 +51,11 @@ do not use it commercially and keep the same license.
 ### Возможности
 
 - Четыре ползунка на ранг: минимум %, максимум %, положение пика и острота пика (0 = ровно, как в старом моде).
-- Пресеты: Default GAMMA, Enhanced GAMMA, «колокол» посередине, в основном изношенное, в основном хорошее, а также
+- Пресеты: значения dph, диапазоны dph с пиком, «колокол» посередине, в основном изношенное, в основном хорошее, а также
   свой слот. Свои значения можно сохранить в любой слот.
 - «Автозаполнение» заполняет ранги между Новичком и Легендой по их значениям.
-- Настройки патронов из мода dph сохранены.
-- Действует только на новый лут. Для проверки есть отладочный лог и сообщения в КПК.
+- Настройки MCM действуют на патроны россыпью, которые появляются при смерти NPC и при первом обыске.
+- Броня и шлемы, которые вы кладёте в труп, сохраняют состояние. Подбор снаряжения можно отслеживать в отладочном логе и в КПК.
 
 ### Установка (Mod Organizer 2)
 

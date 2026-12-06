@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.2.3
+Drop Condition Overhaul 1.2.4
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
@@ -11,12 +11,14 @@ INSTALL (Mod Organizer 2)
 4. Keep MCM enabled. In game, open MCM > Drop Condition Overhaul. Tabs, in order: Armor, Guns, Ammo, Debug.
 
 HOW TO USE
-- Each rank has a graph with 4 sliders: minimum %, maximum %, peak position (% of the range), peak sharpness.
-  Sharpness 0 = flat like the old mod. The graph's horizontal axis spans minimum to maximum.
-- Preset: fills all sliders of the page. Interpolate: ranks Trainee..Master blend between Novice and Legend and
-  ignore their own sliders (their graph turns grey-blue).
+- Each rank has a graph with 4 sliders: minimum %, maximum %, peak position (% of the range), and peak sharpness.
+  Sharpness 0 gives a flat roll across the selected range. The graph shows the resulting distribution on a 1-100% axis.
+- Preset fills all sliders on the page. Autofill sets Trainee through Master once. Those sliders remain editable.
 - Armor: outfits and helmets an NPC already carries (also ones looted from other NPCs) use the curves too.
-- Guns keep dph's 5% floor. Only newly dropped loot is affected.
+  Outfits and helmets you put into a corpse keep their condition there, including after save/load.
+- Guns keep dph's 5% floor. The graph shows any rolls below the floor collected at 5%.
+- Ammo: Amount and Replace old ammo affect loose firearm rounds generated at death and on first search.
+  Launcher grenades and magazine contents follow their own rules.
 
 IF SOMETHING BREAKS
 Send the lines containing "lcc" from the game log (appdata/logs/xray_*.log) and say what you saw.
@@ -28,13 +30,12 @@ IF THE MENU LOOKS WRONG
 Send the lines containing "lcc" from your log (appdata/logs), and say whether dph is really disabled.
 
 PRESETS
-The Preset dropdown has six slots: Custom preset, Default GAMMA, Enhanced GAMMA, Bell around the middle,
+The Preset dropdown has six slots: Custom preset, dph defaults, Peaked dph ranges, Bell around the middle,
 Mostly worn, Mostly good. Picking one fills all sliders of the page. Change the sliders, then press
 "Save current values into the selected preset" (and Accept) to overwrite that slot. Custom preset is the
 safe slot for your own experiments. MCM's Default button restores every slot and every slider.
-Default GAMMA / Enhanced GAMMA use dph's per-rank min/max. The other three keep one wide min/max for every rank
-(Zombied is lower) and move the peak up with the rank, so higher ranks drop better gear. Typical drop (the
-middle 90% of drops lie about 10 points either side):
+The two dph presets use dph's per-rank min/max. The other three keep one wide min/max for every rank
+(Zombied is lower) and move the peak up with the rank, so higher ranks drop better gear. Typical drops:
 - Bell around the middle (5-95%):  Novice 30%, Trainee 36%, Experienced 41%, Professional 47%, Veteran 53%,
                                    Expert 59%, Master 64%, Legend 70%. Zombied 25% (5-70%).
 - Mostly worn (5-80%):             Novice 25% ... Legend 45%. Zombied 20% (5-50%).
@@ -54,9 +55,9 @@ Values up to about 50 look like before.
 
 DEBUG (MCM > Drop Condition Overhaul > Debug)
 Both options are OFF by default and only meant for testing.
-- "Write debug lines to the log": "[DCO]" lines for every gun / armor condition rolled on a dead NPC and for every
-  gun, armor or helmet you take from a corpse (the game rolls loot twice per corpse; the last roll is the one you get).
-- "Show PDA message when looting a corpse": name, rank, and the gun / armor / helmet you just took, with condition.
+- "Write debug lines to the log": "[DCO]" lines for gun rolls, spawned outfits and helmets, and successful
+  pickups of guns, armor and helmets through the corpse inventory.
+- "Show PDA message when looting a corpse": name, rank, and the gun, armor or helmet you just took, with condition.
 
 NOTES
 - The mod keeps the Economy death_manager's old dph_loot_cond/weapon|outfit paths answered with dph's defaults,

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="windows-1251"?>
 <string_table>
 	<!-- menu entries (dph_loot_cond is the old dph root, kept on purpose so the Economy mod keeps working) -->
-	<string id="ui_mcm_menu_dph_loot_cond"><text>Drop Condition Overhaul</text></string>
+	<string id="ui_mcm_lcc_title"><text>Drop Condition Overhaul</text></string>
 	<string id="ui_mcm_menu_guns_curve"><text>Guns</text></string>
 	<string id="ui_mcm_menu_armor_curve"><text>Armor and helmets</text></string>
-	<string id="ui_mcm_menu_ammo"><text>Ammo</text></string>
 
 	<!-- page headers -->
 	<string id="ui_mcm_lcc_header_guns"><text>Gun condition on dead NPCs</text></string>
@@ -18,9 +17,9 @@
 	<string id="ui_mcm_lcc_parts"><text>Weapon parts follow the curve</text></string>
 	<string id="ui_mcm_lcc_parts_desc"><text>On: a dropped gun gets its parts (barrel, trigger...) built from the rolled condition at once. Off: the parts are built when the gun is first shown in an inventory window. A gun that reaches your bag without being shown (picked up from the ground, for example) gets parts as if it were 83 %, because GAMMA raises picked-up guns to 83 % first.</text></string>
 	<string id="ui_mcm_lcc_min"><text>Minimum condition, %</text></string>
-	<string id="ui_mcm_lcc_min_desc"><text>Lowest condition this rank can drop with.</text></string>
+	<string id="ui_mcm_lcc_min_desc"><text>Lower end of this rank's condition range. Guns have a 5% floor, shown on the graph.</text></string>
 	<string id="ui_mcm_lcc_max"><text>Maximum condition, %</text></string>
-	<string id="ui_mcm_lcc_max_desc"><text>Highest condition this rank can drop with.</text></string>
+	<string id="ui_mcm_lcc_max_desc"><text>Upper end of this rank's condition range. A gun range entirely below 5% always drops at 5%.</text></string>
 	<string id="ui_mcm_lcc_peak"><text>Peak position, % of range</text></string>
 	<string id="ui_mcm_lcc_peak_desc"><text>Where the most likely condition sits between minimum (0) and maximum (100).</text></string>
 	<string id="ui_mcm_lcc_sharp"><text>Peak sharpness</text></string>
@@ -38,28 +37,29 @@
 	<string id="ui_mcm_lcc_rank_zombied"><text>Zombied</text></string>
 
 	<!-- ammo options carried over from dph (same ids, so saved values stay) -->
-	<string id="ui_mcm_dph_loot_cond_ammo"><text>Ammo</text></string>
-	<string id="ui_mcm_dph_loot_cond_ammo_factor"><text>Amount</text></string>
-	<string id="ui_mcm_dph_loot_cond_ammo_disable_bad"><text>Don't spawn old ammo</text></string>
+	<string id="ui_mcm_lcc_ammo"><text>Ammo</text></string>
+	<string id="ui_mcm_lcc_ammo_factor"><text>Loose ammo amount</text></string>
+	<string id="ui_mcm_lcc_ammo_disable_bad"><text>Replace old ammo</text></string>
 
 	<!-- graph labels -->
 	<string id="ui_lcc_peak"><text>Peak at</text></string>
 
 	<string id="ui_mcm_lst_lcc_p_custom"><text>Custom preset</text></string>
-	<string id="ui_mcm_lst_lcc_p_default"><text>Default GAMMA</text></string>
-	<string id="ui_mcm_lst_lcc_p_enhanced"><text>Enhanced GAMMA</text></string>
+	<string id="ui_mcm_lst_lcc_p_default"><text>dph defaults</text></string>
+	<string id="ui_mcm_lst_lcc_p_enhanced"><text>Peaked dph ranges</text></string>
 	<string id="ui_mcm_lst_lcc_p_bell"><text>Bell around the middle</text></string>
 	<string id="ui_mcm_lst_lcc_p_worn"><text>Mostly worn</text></string>
 	<string id="ui_mcm_lst_lcc_p_pristine"><text>Mostly good</text></string>
 	<string id="ui_mcm_lcc_save"><text>Save current values into the selected preset</text></string>
 	<string id="ui_mcm_lcc_save_desc"><text>Stores every slider on this page (all ranks) into the preset chosen above, replacing its old contents. Like all MCM changes it is kept when you press Accept. Custom preset is the safe slot to experiment in. The Default button restores all presets to their original values.</text></string>
 	<string id="ui_lcc_range"><text>Range</text></string>
-	<string id="ui_mcm_dph_loot_cond_ammo_factor_desc"><text>Multiplies how much ammo NPCs carry on death. Each time the game gives a dead NPC a stack of ammo for one of their weapons, the number of rounds is multiplied by this value. At 1 you get the game's normal amount, at 2 double, at 3 triple, and so on up to 20. It affects ammo for guns only, not grenade-launcher grenades.</text></string>
-	<string id="ui_mcm_dph_loot_cond_ammo_disable_bad_desc"><text>Some ammo types have a worn, low-quality variant whose internal name ends in _bad. When this is on, NPCs get the normal version of that ammo instead. Amounts stay the same.</text></string>
+	<string id="ui_mcm_lcc_ammo_factor_desc"><text>Multiplies loose gun rounds generated at death and on first search. At 1 the amount stays the same. Launcher grenades and magazine contents use their own rules.</text></string>
+	<string id="ui_mcm_lcc_ammo_disable_bad_desc"><text>On: replaces selected old (_bad) loose gun ammo with its standard variant when available. Off: keeps the selected variant.</text></string>
 	<string id="ui_mcm_menu_lcc_debug"><text>Debug</text></string>
 	<string id="ui_mcm_lcc_dbg_header"><text>Debug options</text></string>
 	<string id="ui_mcm_lcc_dbg_log"><text>Write debug lines to the log</text></string>
-	<string id="ui_mcm_lcc_dbg_log_desc"><text>Writes a line starting with [DCO] to the game log for every gun, armor and helmet condition this mod rolls on a dead NPC, and for every corpse you loot.</text></string>
+	<string id="ui_mcm_lcc_dbg_log_desc"><text>Writes [DCO] lines for gun rolls, spawned outfits and helmets, and successful gear pickups through the corpse inventory.</text></string>
 	<string id="ui_mcm_lcc_dbg_pda"><text>Show PDA message when looting a corpse</text></string>
-	<string id="ui_mcm_lcc_dbg_pda_desc"><text>Shows a PDA message the first time you take something from a dead NPC: name, rank, and the guns, armor and helmets on the corpse with their condition. For testing.</text></string>
+	<string id="ui_mcm_lcc_dbg_pda_desc"><text>Shows the NPC's name and rank and the condition of each gun, outfit or helmet you successfully take through the corpse inventory.</text></string>
+	<string id="ui_lcc_floor"><text>Clamped to</text></string>
 </string_table>

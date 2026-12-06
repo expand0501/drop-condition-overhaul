@@ -1,0 +1,60 @@
+-- Apply the same rules at both Economy loose-ammo spawn paths. The temporary
+-- bindings are local to the death_manager script namespace.
+local FACTOR = "dph_loot_cond/ammo/factor"
+local DISABLE_BAD = "dph_loot_cond/ammo/disable_bad"
+DEFAULTS = { factor = 1, disable_bad = true }
+
+local context
+
+local function spawn_item(section, owner, params, ...)
+	local settings = context
+	if owner == settings.owner and type(params) == "table" and params.ammo and IsItem("ammo", section)
+		and not IsItem("grenade_ammo", section) then
+		if settings.disable_bad and section:sub(-4) == "_bad" then
+			local normal = section:sub(1, -5)
+			if ini_sys:section_exist(normal) then section = normal end
+		end
+		if settings.factor ~= 1 then
+			local scaled = {}
+			for key, value in pairs(params) do scaled[key] = value end
+			scaled.ammo = params.ammo * settings.factor
+			params = scaled
+		end
+	end
+	return settings.spawn(section, owner, params, ...)
+end
+
+-- Economy already applies its old MCM reads on some of these paths. Supply
+-- neutral values there so the spawn hook applies the settings exactly once.
+local function get_option(id, ...)
+	if id == FACTOR then return 1 end
+	if id == DISABLE_BAD then return false end
+	return context.get(id, ...)
+end
+
+local function finish(dm, previous, old_spawn, old_mcm, ok, ...)
+	rawset(dm, "alife_create_item", old_spawn)
+	rawset(dm, "ui_mcm", old_mcm)
+	context = previous
+	if not ok then error((...), 0) end
+	return ...
+end
+
+function run(original, owner, ...)
+	local previous = context
+	if not owner or (previous and previous.owner == owner) then return original(owner, ...) end
+	local dm = death_manager
+	local mcm = previous and previous.mcm or dm.ui_mcm
+	local spawn = previous and previous.spawn or dm.alife_create_item
+	if not (type(mcm) == "table" and type(mcm.get) == "function" and type(spawn) == "function") then
+		return original(owner, ...)
+	end
+	local factor = tonumber((mcm.get(FACTOR))) or DEFAULTS.factor
+	local disable_bad = mcm.get(DISABLE_BAD)
+	if disable_bad == nil then disable_bad = DEFAULTS.disable_bad end
+	local old_spawn, old_mcm = rawget(dm, "alife_create_item"), rawget(dm, "ui_mcm")
+	context = { owner = owner, spawn = spawn, mcm = mcm, get = mcm.get, factor = factor, disable_bad = disable_bad }
+	rawset(dm, "alife_create_item", spawn_item)
+	rawset(dm, "ui_mcm", setmetatable({ get = get_option }, { __index = mcm }))
+	return finish(dm, previous, old_spawn, old_mcm, pcall(original, owner, ...))
+end

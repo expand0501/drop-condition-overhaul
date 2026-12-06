@@ -2,7 +2,6 @@
 -- Option paths stay under "dph_loot_cond" so the Economy mod's death_manager keeps finding its settings.
 
 local GW, GH   = 500, 140   -- graph size in MCM UI units
-local STEP     = 1          -- one bar per STEP percent (2 = half as many controls, coarser look)
 local PAD      = 30         -- space left and right of the plotted 1..100 % axis
 local INFO_H   = 20         -- text row at the top of the graph
 local TICK_H   = 4
@@ -13,7 +12,6 @@ local COL = {
 	plate = { 190, 14, 13, 11 },
 	axis  = { 255, 150, 140, 110 },
 	bar   = { 255, 214, 162, 64 },
-	dim   = { 255, 120, 140, 160 },
 	limit = { 255, 230, 50, 50 },
 }
 
@@ -209,10 +207,10 @@ function page(cat)
 end
 
 function ammo_page()
-	return { id = "ammo", sh = true, gr = {
-		{ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_dph_loot_cond_ammo", size = { 512, 50 }, spacing = 20 },
-		{ id = "factor", type = "track", val = 2, min = 1, max = 20, step = 1, def = 1 },
-		{ id = "disable_bad", type = "check", val = 1, def = true },
+	return { id = "ammo", text = "ui_mcm_lcc_ammo", sh = true, gr = {
+		{ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_lcc_ammo", size = { 512, 50 }, spacing = 20 },
+		{ id = "factor", type = "track", val = 2, min = 1, max = 20, step = 1, def = lcc_ammo.DEFAULTS.factor, hint = "lcc_ammo_factor" },
+		{ id = "disable_bad", type = "check", val = 1, def = lcc_ammo.DEFAULTS.disable_bad, hint = "lcc_ammo_disable_bad" },
 	} }
 end
 
@@ -268,35 +266,38 @@ local function refresh_graph(g, get)
 	if not (mn and mx and pk and sh) then return end
 	if mx < mn then mn, mx = mx, mn end
 
-	local dens, top = {}, 0
+	local floor_pct = g.cat == "guns" and lcc_curve.GUN_FLOOR or nil
+	local weights, clamped = lcc_curve.graph_weights(mn, mx, pk, sh, floor_pct)
+	local top = 0
 	for j = 1, g.n do
-		local p = g.ps[j]
-		local d = 0
-		if p >= mn - 1e-9 and p <= mx + 1e-9 then
-			d = (mx > mn) and lcc_curve.density((p - mn) / (mx - mn), pk / 100, sh) or 1
-		end
-		dens[j] = d
-		if d > top then top = d end
+		top = math.max(top, weights[j] or 0)
 	end
 	for j = 1, g.n do
 		local bar = g.bars[j]
-		if top <= 0 or dens[j] <= 0 then
+		local weight = weights[j]
+		if not weight or weight <= 0 then
 			bar:Show(false)
 		else
-			local h = math.max(dens[j] / top * g.plot_h, 1)
+			local h = math.max(weight / top * g.plot_h, 1)
 			bar:Show(true)
 			bar:SetWndSize(vec(g.bw, h))
-			bar:SetWndPos(vec(axis_x(g, g.ps[j]) - g.bw / 2, g.base_y - h))
-			bar:SetTextureColor(argb(COL.bar))
+			bar:SetWndPos(vec(axis_x(g, j) - g.bw / 2, g.base_y - h))
 		end
 	end
 
+	local peak_pct = mn + pk / 100 * (mx - mn)
+	if floor_pct then
+		mn, mx, peak_pct = math.max(mn, floor_pct), math.max(mx, floor_pct), math.max(peak_pct, floor_pct)
+	end
 	g.line_min:SetWndPos(vec(axis_x(g, mn) - 1, g.plot_top))
 	g.line_max:SetWndPos(vec(axis_x(g, mx) - 1, g.plot_top))
 
-	local peak_pct = mn + pk / 100 * (mx - mn)
-	local str = string.format("%s %d-%d%%   %s %d%%", game.translate_string("ui_lcc_range"),
-		math.floor(mn + 0.5), math.floor(mx + 0.5), game.translate_string("ui_lcc_peak"), math.floor(peak_pct + 0.5))
+	local str = string.format("%s %d-%d%%", game.translate_string("ui_lcc_range"), mn, mx)
+	if clamped > 0 then
+		str = str .. string.format("   %s %d%% (%.1f%%)", game.translate_string("ui_lcc_floor"), floor_pct, clamped * 100)
+	elseif sh > 0 and mx > mn then
+		str = str .. string.format("   %s %d%%", game.translate_string("ui_lcc_peak"), math.floor(peak_pct + 0.5))
+	end
 	g.info:SetText(str)
 end
 
@@ -305,22 +306,18 @@ local function build_graph(anchor, handlers, attrs)
 	if handlers and handlers.pic then
 		handlers.pic:SetTextureColor(argb({ 0, 255, 255, 255 }))   -- the image itself stays invisible
 	end
-	local g = { cat = cat, key = key, bars = {}, ps = {} }
+	local g = { cat = cat, key = key, bars = {}, n = 100 }
 	g.x0 = ox + PAD
 	g.w = GW - 2 * PAD
 	g.plot_top = INFO_H + 6
 	g.base_y = GH - LABEL_H - TICK_H - 4
 	g.plot_h = g.base_y - g.plot_top
-	g.bw = math.max(STEP / 99 * g.w - 1, 1)
+	g.bw = math.max(g.w / 99 - 1, 1)
 
 	pixel(anchor, ox, 0, GW, GH, COL.plate)
-	local p = 1
-	while p <= 100 do
-		g.ps[#g.ps + 1] = p
-		g.bars[#g.bars + 1] = pixel(anchor, axis_x(g, p) - g.bw / 2, g.base_y - 1, g.bw, 1, COL.bar)
-		p = p + STEP
+	for p = 1, g.n do
+		g.bars[p] = pixel(anchor, axis_x(g, p) - g.bw / 2, g.base_y - 1, g.bw, 1, COL.bar)
 	end
-	g.n = #g.ps
 
 	pixel(anchor, g.x0 - 2, g.base_y, g.w + 4, 1, COL.axis)
 	for _, t in ipairs(TICKS) do

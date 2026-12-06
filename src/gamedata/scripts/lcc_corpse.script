@@ -1,0 +1,143 @@
+-- The inventory move callback identifies the source and destination. The
+-- inventory can receive the item later, when the engine processes the move.
+local DEPOSIT_KEY = "lcc_corpse_deposit_v1"
+local MOVE_EVENT = "lcc_corpse_move"
+local pending = {}
+local actor_take
+
+local function pickup_debug_on()
+	return lcc_curve.debug_on("log") or lcc_curve.debug_on("pda")
+end
+
+local function same_take(id, name, tick)
+	return actor_take and actor_take.id == id and actor_take.name == name and actor_take.tick == tick
+end
+
+function item_kind(item)
+	if IsWeapon(item) then return "gun" end
+	if IsOutfit(item) then return "armor" end
+	if IsHeadgear(item) then return "helmet" end
+end
+
+function is_player_deposit(npc, item)
+	if not (npc and item) then return false end
+	local mark = se_load_var(item:id(), nil, DEPOSIT_KEY)
+	if not (mark and mark.corpse == npc:id() and mark.name == npc:name()) then return false end
+	local parent = item:parent()
+	return parent and parent:id() == mark.corpse and item:name() == mark.item_name
+end
+
+local function clear_deposit(id)
+	if se_load_var(id, nil, DEPOSIT_KEY) then se_save_var(id, nil, DEPOSIT_KEY, nil) end
+end
+
+local function confirm(item, id, move)
+	if not (item and item:name() == move.item_name) then return false end
+	local parent = item:parent()
+	if not (parent and parent:id() == move.destination) then return false end
+	local corpse = parent
+	if move.taking then corpse = level.object_by_id(move.corpse) end
+	if not (corpse and corpse:name() == move.name and IsStalker(corpse) and not corpse:alive()) then return false end
+	if move.taking then
+		clear_deposit(id)
+		actor_take = { id = id, name = move.item_name, tick = time_global(), reported = true }
+		lcc_debug.report(corpse, item, move.kind, move.condition)
+	else
+		se_save_var(id, nil, DEPOSIT_KEY, { corpse = move.corpse, name = move.name, item_name = move.item_name })
+	end
+	return true
+end
+
+local function clear_move(id)
+	if not pending[id] then return end
+	pending[id] = nil
+	RemoveTimeEvent(MOVE_EVENT, id)
+end
+
+local function check_move(id)
+	local move = pending[id]
+	pending[id] = nil
+	if move then confirm(level.object_by_id(id), id, move) end
+	return true
+end
+
+local function on_after_move(npc_id, item, mode, bag_from)
+	local actor = db.actor
+	if mode ~= "loot" or not (item and actor and type(npc_id) == "number") then return end
+	local taking = bag_from == EDDListType.iDeadBodyBag
+	if taking and not pickup_debug_on() then return end
+	if not taking and bag_from ~= EDDListType.iActorBag and bag_from ~= EDDListType.iActorSlot then return end
+	local kind = item_kind(item)
+	if not kind or (not taking and kind == "gun") then return end
+	local corpse = level.object_by_id(npc_id)
+	if not (corpse and IsStalker(corpse) and not corpse:alive()) then return end
+	local id, actor_id = item:id(), actor:id()
+	local parent = item:parent()
+	local owner_id = parent and parent:id()
+	if owner_id and owner_id ~= npc_id and owner_id ~= actor_id then return end
+	local move = {
+		corpse = npc_id, name = corpse:name(), item_name = item:name(), kind = kind, taking = taking,
+		destination = taking and actor_id or npc_id,
+		condition = taking and item:condition() or nil,
+	}
+	clear_move(id)
+	if owner_id == move.destination then
+		-- A synchronous pickup already fired actor_on_item_take. Consume
+		-- its receipt so a stale menu move cannot report the same pickup.
+		if not taking or (same_take(id, move.item_name, time_global()) and not actor_take.reported) then
+			confirm(item, id, move)
+		end
+		return
+	end
+	pending[id] = move
+	CreateTimeEvent(MOVE_EVENT, id, 2, check_move, id)
+end
+
+local function on_actor_take(item)
+	if not item then return end
+	local id = item:id()
+	local move = pending[id]
+	if move and move.taking then
+		if confirm(item, id, move) then clear_move(id) end
+	elseif pickup_debug_on() and item_kind(item) then
+		local name, tick = item:name(), time_global()
+		if not same_take(id, name, tick) then
+			actor_take = { id = id, name = name, tick = tick }
+		end
+	end
+	clear_deposit(id)
+end
+
+local function on_actor_drop(item)
+	if actor_take and item and actor_take.id == item:id() then actor_take = nil end
+end
+
+local function on_npc_take(npc, item)
+	if not (next(pending) and npc and item) then return end
+	local id = item:id()
+	local move = pending[id]
+	if move and not move.taking and confirm(item, id, move) then clear_move(id) end
+end
+
+local function on_npc_drop(npc, item)
+	if not (npc and item) then return end
+	local id = item:id()
+	local mark = se_load_var(id, nil, DEPOSIT_KEY)
+	if mark and mark.corpse == npc:id() then se_save_var(id, nil, DEPOSIT_KEY, nil) end
+end
+
+local function clear_moves()
+	for id in pairs(pending) do RemoveTimeEvent(MOVE_EVENT, id) end
+	pending = {}
+	actor_take = nil
+end
+
+function on_game_start()
+	RegisterScriptCallback("ActorMenu_on_item_after_move", on_after_move)
+	RegisterScriptCallback("actor_on_item_take", on_actor_take)
+	RegisterScriptCallback("actor_on_item_drop", on_actor_drop)
+	RegisterScriptCallback("npc_on_item_take", on_npc_take)
+	RegisterScriptCallback("npc_on_item_drop", on_npc_drop)
+	RegisterScriptCallback("actor_on_net_destroy", clear_moves)
+	RegisterScriptCallback("load_state", clear_moves)
+end

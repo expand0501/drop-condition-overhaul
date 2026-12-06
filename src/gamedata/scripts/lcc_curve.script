@@ -2,7 +2,7 @@
 -- Curve model: Beta-like density on [min, max]. peak = mode position inside the range (0..100 %),
 -- sharp = concentration (0 = flat/uniform, 100 = narrow peak). Always a single peak, never an "M".
 
-VERSION = "1.2.3"
+VERSION = "1.2.4"
 
 RANKS = { "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend" }
 KEYS  = { "novice", "trainee", "experienced", "professional", "veteran", "expert", "master", "legend", "zombied" }
@@ -15,6 +15,7 @@ SHARP_LINEAR = 0.4
 SHARP_BOOST  = 360
 SHARP_POWER  = 5
 BINS = 400             -- resolution of the sampling table
+GUN_FLOOR = 5
 
 function kappa_of(sharp)
 	local x = sharp / 100
@@ -143,6 +144,33 @@ local function get_cdf(peak, sharp)
 	if cdf_count > 200 then cdf_cache, cdf_count = {}, 0 end
 	cdf_cache[id], cdf_count = cum, cdf_count + 1
 	return cum
+end
+
+local function cdf_at(cdf, t)
+	if t <= 0 then return 0 end
+	if t >= 1 then return 1 end
+	local bin = math.floor(t * BINS)
+	local prev = cdf[bin] or 0
+	return prev + (cdf[bin + 1] - prev) * (t * BINS - bin)
+end
+
+-- Each graph bar spans one percentage point. Bucket the same distribution the
+-- sampler uses, including any probability moved to the gun condition floor.
+function graph_weights(mn, mx, peak, sharp, floor_pct)
+	local weights = {}
+	if mn == mx or (floor_pct and mx <= floor_pct) then
+		local point = math.max(mn, floor_pct or mn)
+		weights[math.floor(point + 0.5)] = 1
+		return weights, floor_pct and mn < floor_pct and 1 or 0
+	end
+	local cdf = get_cdf(peak, sharp)
+	local span, previous = mx - mn, 0
+	local first = math.floor(math.max(mn, floor_pct or mn) + 0.5)
+	for pct = first, math.floor(mx + 0.5) do
+		local chance = cdf_at(cdf, (pct + 0.5 - mn) / span)
+		weights[pct], previous = chance - previous, chance
+	end
+	return weights, floor_pct and cdf_at(cdf, (floor_pct - mn) / span) or 0
 end
 
 -- random condition in percent (float) from the curve; u in [0,1) can be passed for testing

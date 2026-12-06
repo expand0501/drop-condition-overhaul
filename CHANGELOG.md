@@ -1,7 +1,7 @@
 # Changelog - Drop Condition Overhaul
 
 Details of each release are in src/README.txt. Builds so far: 0.4.2, 0.4.3, 0.4.5, 0.4.6, 0.4.7, 0.4.8 (development),
-1.0.0 (first release), 1.0.1, 1.1.1, 1.2.0, 1.2.1, 1.2.2, 1.2.3.
+1.0.0 (first release), 1.0.1, 1.1.1, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4.
 
 - 1.2.0:  (presets: Custom, Default GAMMA, Enhanced GAMMA, Bell around the middle, Mostly worn, Mostly good; autofill button; sharpness rescaled; debug tab).
 - 1.2.1: performance - the MCM read wrapper (every mod's MCM reads pass through it) no longer creates a substring per call; debug switches cached until MCM settings change; loot debug hooks leave immediately when debug is off.
@@ -15,3 +15,8 @@ Details of each release are in src/README.txt. Builds so far: 0.4.2, 0.4.3, 0.4.
 - 1.2.3:
   - Armor and helmets already in a Zombied NPC's inventory now use the Zombied armor curve, including when a corpse comes back online.
   - Putting gear into a corpse no longer triggers a debug loot message or suppresses the message when you take it back.
+- 1.2.4:
+  - Player-deposited outfits and helmets keep their condition through corpse reprocessing and save/load.
+  - Both ammo switches apply to loose firearm ammunition at death and on first search. Launcher grenades and magazines use their own spawn rules.
+  - Corpse debug reports confirmed pickups, including when you take the same item back again.
+  - The gun graph shows the fixed 5% floor. Preset names, Autofill documentation, and EN/RU menu labels reflect the shipped behavior.

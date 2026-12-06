@@ -1,5 +1,5 @@
 -- Loot Condition Curves: replaces the condition rolls of death_manager (GAMMA Economy copy) with curve rolls.
--- Wraps three functions at game start instead of shipping another death_manager.script.
+-- Hooks the Economy script at game start instead of shipping a replacement.
 
 local wrapped = {}
 -- Call depths of our wrappers. The second install (actor_on_first_update) can wrap another mod's wrapper that itself
@@ -68,14 +68,14 @@ local function install()
 	local a = wrap("set_weapon_drop_condition", function(orig)
 		return function(npc, itm, ...)
 			wpn_depth = wpn_depth + 1
-			local res = { pcall(orig, npc, itm, ...) }
+			local res = { pcall(lcc_ammo.run, orig, npc, itm, ...) }
 			wpn_depth = wpn_depth - 1
 			if not res[1] then error(res[2], 0) end
 			if wpn_depth > 0 then return unpack(res, 2, table.maxn(res)) end   -- an outer wrapper of ours rolls
 			local ok, err = pcall(function()
 				local key = npc_key(npc)
 				if not key then return end
-				local c = lcc_curve.roll("guns", key, 5)
+				local c = lcc_curve.roll("guns", key, lcc_curve.GUN_FLOOR)
 				if c then
 					itm:set_condition(c)
 					lcc_curve.dlog("%s [%s]: gun %s -> %d%%", tostring(npc:character_name()), key, tostring(itm:section()), math.floor(c * 100 + 0.5))
@@ -120,6 +120,17 @@ local function install()
 			local previous = inventory_zombied
 			inventory_zombied = npc ~= nil and npc:character_community() == "zombied"
 			return finish_inventory_pass(previous, pcall(orig, npc, ...))
+		end
+	end)
+	local protect_deposits = wrap("keep_item", function(orig)
+		return function(npc, item, ...)
+			if lcc_corpse.is_player_deposit(npc, item) then return end
+			return orig(npc, item, ...)
+		end
+	end)
+	local first_search_ammo = wrap("try_spawn_ammo", function(orig)
+		return function(npc, ...)
+			return lcc_ammo.run(orig, npc, ...)
 		end
 	end)
 
@@ -171,7 +182,7 @@ local function install()
 		end
 	end
 
-	printf("lcc_hook: weapon=%s cosmetics=%s spawn=%s inventory=%s legacy_get=%s", tostring(a), tostring(b), tostring(c), tostring(d and inventory_pass), tostring(e))
+	printf("lcc_hook: weapon=%s cosmetics=%s spawn=%s inventory=%s legacy_get=%s deposits=%s ammo=%s", tostring(a), tostring(b), tostring(c), tostring(d and inventory_pass), tostring(e), tostring(protect_deposits), tostring(first_search_ammo))
 end
 
 -- Installed twice on purpose: at game start, and again once the level is up. Other mods (for example
