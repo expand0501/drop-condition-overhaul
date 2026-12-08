@@ -1,0 +1,15 @@
+function on_mcm_load()
+	local d = lcc_always.DEFAULTS
+	return { id = "always_spawn", sh = true, gr = {
+		{ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_lcc_always_header", size = { 512, 50 }, spacing = 20 },
+		{ id = "desc", type = "desc", text = "ui_mcm_lcc_always_intro" },
+		{ id = "gun", type = "check", val = 1, def = d.gun, hint = "lcc_always_gun" },
+		{ id = "div_armor", type = "line" },
+		{ id = "armor", type = "check", val = 1, def = d.armor, hint = "lcc_always_armor" },
+		{ id = "helmets", type = "check", val = 1, def = d.helmets, hint = "lcc_always_helmets" },
+		{ id = "keep_rare", type = "check", val = 1, def = d.keep_rare, hint = "lcc_always_keep_rare" },
+		{ id = "armor_fallback", type = "check", val = 1, def = d.armor_fallback, hint = "lcc_always_fallback" },
+		{ id = "div_mutant", type = "line" },
+		{ id = "mutant_part", type = "check", val = 1, def = d.mutant_part, hint = "lcc_always_mutant" },
+	} }, "dph_loot_cond"
+end

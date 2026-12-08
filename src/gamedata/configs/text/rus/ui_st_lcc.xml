@@ -51,4 +51,20 @@
 	<string id="ui_mcm_lcc_dbg_pda"><text>Сообщение в КПК при обыске трупа</text></string>
 	<string id="ui_mcm_lcc_dbg_pda_desc"><text>При успешном подборе оружия, брони или шлема через инвентарь трупа показывает имя и ранг NPC и состояние предмета.</text></string>
 	<string id="ui_lcc_floor"><text>Поднято до</text></string>
+	<!-- Always spawn page (1.3.0) -->
+	<string id="ui_mcm_menu_always_spawn"><text>Гарантированный лут</text></string>
+	<string id="ui_mcm_lcc_always_header"><text>Гарантированный лут на трупах</text></string>
+	<string id="ui_mcm_lcc_always_intro"><text>Исправляет пустые трупы. Изменения действуют сразу. Уже открытые трупы не меняются.</text></string>
+	<string id="ui_mcm_lcc_always_gun"><text>Оружие на трупе, если его не осталось</text></string>
+	<string id="ui_mcm_lcc_always_gun_desc"><text>Вкл: когда вы впервые обыскиваете NPC, у которого при смерти было оружие, но оно пропало (удалено игрой, подобрано другим NPC или лежит дальше 5 м), а другого оружия на теле нет, на тело добавляется та же модель оружия. Её состояние берётся из кривой оружия. Сюжетные NPC и торговцы, у которых ничего не выпадает, пропускаются. Выкл: без изменений.</text></string>
+	<string id="ui_mcm_lcc_always_armor"><text>Всегда выпадает броня по модели</text></string>
+	<string id="ui_mcm_lcc_always_armor_desc"><text>Вкл: каждый мёртвый NPC оставляет броню (и шлем), соответствующую его модели, вместо шанса G.A.M.M.A., который зависит от вашего ранга, цены брони и сложности. Состояние по-прежнему берётся из кривой брони. Сильно влияет на экономику. Выкл: обычный шанс G.A.M.M.A.</text></string>
+	<string id="ui_mcm_lcc_always_helmets"><text>Шлем тоже выпадает всегда</text></string>
+	<string id="ui_mcm_lcc_always_helmets_desc"><text>Работает вместе с "Всегда выпадает броня по модели". Выкл: для шлемов остаётся обычный шанс G.A.M.M.A.</text></string>
+	<string id="ui_mcm_lcc_always_keep_rare"><text>Редкая броня остаётся редкой</text></string>
+	<string id="ui_mcm_lcc_always_keep_rare_desc"><text>Работает вместе с "Всегда выпадает броня по модели". Вкл: для брони "Носорог" и шлема "Спартанец" остаются обычные правила выпадения G.A.M.M.A. Выкл: они тоже выпадают всегда.</text></string>
+	<string id="ui_mcm_lcc_always_fallback"><text>Подбирать броню для неизвестных моделей</text></string>
+	<string id="ui_mcm_lcc_always_fallback_desc"><text>Модели NPC из паков моделей часто отсутствуют в таблице G.A.M.M.A. "модель - броня", и такие NPC не оставляют брони. Вкл: такой NPC получает типичную броню своей группировки и ранга (без шлема) с теми же правилами выпадения, что и любая другая броня. Список: configs\items\settings\lcc_outfit_fallback.ltx.</text></string>
+	<string id="ui_mcm_lcc_always_mutant"><text>Хотя бы одна часть с мутанта</text></string>
+	<string id="ui_mcm_lcc_always_mutant_desc"><text>Вкл: если все броски на части мутанта неудачны (сообщение "ничего полезного"), вы всё равно получаете одну часть, выбранную по обычным шансам частей. Гниение трупов, требование ножа и лут NPC не меняются.</text></string>
 </string_table>

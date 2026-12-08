@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.2.4
+Drop Condition Overhaul 1.3.0
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
@@ -8,7 +8,9 @@ INSTALL (Mod Organizer 2)
 1. Install this zip as a new mod.
 2. DISABLE "152- Configurable loot condition - dph" (this mod keeps the old dph paths working by itself; do not run both).
 3. Keep "G.A.M.M.A. Economy" enabled. Its death_manager.script stays the active one; this mod does not replace it.
-4. Keep MCM enabled. In game, open MCM > Drop Condition Overhaul. Tabs, in order: Armor, Guns, Ammo, Debug.
+4. Keep MCM enabled. In game, open MCM > Drop Condition Overhaul. Tabs, in order: Armor, Guns, Ammo, Debug,
+   Always spawn.
+5. If you use "Always Visual Armor" (an earlier test mod), disable it: the Always spawn tab does the same and more.
 
 HOW TO USE
 - Each rank has a graph with 4 sliders: minimum %, maximum %, peak position (% of the range), and peak sharpness.
@@ -52,6 +54,20 @@ If you drag minimum above maximum, maximum follows (and the other way round), so
 SHARPNESS
 At sharpness 100 about 95% of drops now fall within roughly 10% of the condition range (e.g. 1-100 -> about 46-55).
 Values up to about 50 look like before.
+
+ALWAYS SPAWN (MCM > Drop Condition Overhaul > Always spawn)
+- "Gun on the corpse if none is left" (OFF by default): an NPC's gun is noted at death. When you first open the
+  body, and it holds no gun while the noted one is gone (despawned, taken by another NPC, or lying more than 5 m
+  away), the same gun model is spawned on the body with a condition from the gun curve. Story and trader NPCs
+  who drop nothing on purpose are skipped. Only NPCs who die while the option is on are covered.
+- "Always drop the armor that matches the model" (OFF by default): skips G.A.M.M.A.'s drop chance for the outfit
+  and helmet that belong to the NPC's model. Sub-options: helmets too (ON), keep Nosorog armor and the Spartan
+  helmet on G.A.M.M.A.'s normal rules (ON).
+- "Guess the armor for unknown models" (ON): NPC models from model packs that are missing in G.A.M.M.A.'s
+  model-to-armor table get a typical outfit for their faction and rank (list: configs\items\settings\
+  lcc_outfit_fallback.ltx). No separate patch per model pack is needed.
+- "At least one part on mutant corpses" (ON): when every part roll fails, you still get one part, picked by the
+  parts' normal chances. Rotten corpses, the knife requirement and NPC looting are unchanged.
 
 DEBUG (MCM > Drop Condition Overhaul > Debug)
 Both options are OFF by default and only meant for testing.

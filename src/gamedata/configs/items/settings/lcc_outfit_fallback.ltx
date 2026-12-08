@@ -1,0 +1,43 @@
+; Drop Condition Overhaul: outfit for dead NPCs whose model is not in GAMMA's [outfit_by_visual] table
+; (used by MCM > Drop Condition Overhaul > Always spawn > "Guess the armor for unknown models").
+; Key = <community>_<tier>; tiers: low = novice..experienced, mid = professional..expert, high = master, legend.
+; "_npc" communities (army_npc, greh_npc) use the plain community. Missing key or unknown section = no fallback.
+; Zombied have none on purpose. Edit or patch with DLTX (mod_lcc_outfit_fallback_*.ltx) to change.
+
+[outfit_fallback]
+stalker_low         = novice_outfit
+stalker_mid         = stalker_outfit
+stalker_high        = exo_outfit
+dolg_low            = dolg_novice_outfit
+dolg_mid            = dolg_outfit
+dolg_high           = dolg_heavy_outfit
+freedom_low         = light_freedom_outfit
+freedom_mid         = svoboda_light_outfit
+freedom_high        = svoboda_heavy_outfit
+bandit_low          = bandit_novice_outfit
+bandit_mid          = trenchcoat_outfit
+bandit_high         = banditmerc_outfit
+army_low            = army_outfit
+army_mid            = military_outfit
+army_high           = specops_outfit
+ecolog_low          = ecolog_outfit_orange
+ecolog_mid          = ecolog_guard_outfit
+ecolog_high         = ecolog_exo_outfit
+killer_low          = light_merc_outfit
+killer_mid          = merc_outfit
+killer_high         = merc_exolight_outfit
+monolith_low        = light_monolit_outfit
+monolith_mid        = monolith_outfit
+monolith_high       = monolith_exolight_outfit
+csky_low            = cs_light_novice_outfit
+csky_mid            = cs_light_outfit
+csky_high           = cs_medium_outfit
+renegade_low        = novice_outfit
+renegade_mid        = renegademerc_outfit
+renegade_high       = renegade_scientific_outfit
+greh_low            = greh_ps5_outfit
+greh_mid            = greh_armored_outfit
+greh_high           = greh_armored_camo_outfit
+isg_low             = light_isg_outfit
+isg_mid             = isg_outfit
+isg_high            = isg_lcs_outfit

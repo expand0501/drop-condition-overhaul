@@ -6,6 +6,8 @@ local wrapped = {}
 -- calls our first one (e.g. GAMMA Mags Reloaded's set_weapon_drop_condition): then only the outermost of ours rolls.
 local cos_depth, wpn_depth, swc_depth = 0, 0, 0
 local inventory_zombied = false
+-- community and rank of the NPC whose spawn_cosmetics is running (read by lcc_always's armor fallback)
+local cos_comm, cos_rank
 
 local function finish_inventory_pass(previous, ok, ...)
 	inventory_zombied = previous
@@ -13,12 +15,22 @@ local function finish_inventory_pass(previous, ok, ...)
 	return ...
 end
 
-local function npc_key(npc)
+local function community_of(npc)
 	local ok, comm = pcall(npc.character_community, npc)
-	if ok and comm == "zombied" then return "zombied" end
+	return ok and comm or nil
+end
+
+-- curve key of an NPC: "zombied" or its rank name; nil when the rank is unknown
+function npc_key(npc)
+	if community_of(npc) == "zombied" then return "zombied" end
 	local rank = ranks.get_obj_rank_name(npc)
 	if rank and lcc_curve.RANK_INDEX[rank] then return rank end
 	return nil
+end
+
+-- community, rank while Economy's spawn_cosmetics runs; nil otherwise
+function cosmetics_context()
+	if cos_depth > 0 then return cos_comm, cos_rank end
 end
 
 -- GAMMA builds a weapon's parts from its overall condition the first time the item is shown or evaluated, and never
@@ -38,9 +50,10 @@ end
 -- Other mods spawn their own items through spawn_with_condition while spawn_cosmetics runs (glowstick mods, the
 -- helmet parts of Outfit Drop Chance): only outfits and helmets get the armor curve. Class names: outfits EQU_STLK /
 -- E_STLK (clsid equ_stalker_s / equ_stalker), helmets E_HLMET / EQU_HLMT (equ_helmet_s / helmet).
-local WEARABLE_CLASS = { EQU_STLK = true, E_STLK = true, E_HLMET = true, EQU_HLMT = true }
+local WEARABLE_CLASS = { EQU_STLK = "outfit", E_STLK = "outfit", E_HLMET = "helmet", EQU_HLMT = "helmet" }
 local wearable_cache = {}
-local function is_wearable(section)
+-- "outfit", "helmet" or false
+function wearable_kind(section)
 	local v = wearable_cache[section]
 	if v == nil then
 		local cls = section and ini_sys:section_exist(section) and ini_sys:r_string_ex(section, "class")
@@ -49,19 +62,25 @@ local function is_wearable(section)
 	end
 	return v
 end
+local is_wearable = wearable_kind
 
-local function wrap(name, make)
-	local dm = death_manager
-	local cur = dm and dm[name]
+-- Replaces owner[name] with make(current function), once: a function that is already one of our wrappers is kept.
+-- Shared by every DCO script that patches another mod's module (owner_name is only used in the log line).
+function wrap_field(owner, owner_name, name, make)
+	local cur = owner and owner[name]
 	if type(cur) ~= "function" then
-		printf("!lcc_hook: death_manager.%s not found, not patched", name)
+		printf("!lcc_hook: %s.%s not found, not patched", owner_name, name)
 		return false
 	end
 	if wrapped[cur] then return true end
 	local w = make(cur)
 	wrapped[w] = true
-	dm[name] = w
+	owner[name] = w
 	return true
+end
+
+local function wrap(name, make)
+	return wrap_field(death_manager, "death_manager", name, make)
 end
 
 local function install()
@@ -89,9 +108,12 @@ local function install()
 
 	local b = wrap("spawn_cosmetics", function(orig)
 		return function(npc, npc_id, npc_comm, npc_rank, visual, rand_condition)
+			local prev_comm, prev_rank = cos_comm, cos_rank
+			cos_comm, cos_rank = npc_comm, npc_rank
 			cos_depth = cos_depth + 1
 			local ok, res = pcall(orig, npc, npc_id, npc_comm, npc_rank, visual, rand_condition)
 			cos_depth = cos_depth - 1
+			cos_comm, cos_rank = prev_comm, prev_rank
 			if not ok then error(res, 0) end
 			return res
 		end
@@ -118,7 +140,8 @@ local function install()
 	local inventory_pass = wrap("decide_items_to_keep", function(orig)
 		return function(npc, ...)
 			local previous = inventory_zombied
-			inventory_zombied = npc ~= nil and npc:character_community() == "zombied"
+			inventory_zombied = npc ~= nil and community_of(npc) == "zombied"
+			if npc then lcc_always.record_gun(npc) end
 			return finish_inventory_pass(previous, pcall(orig, npc, ...))
 		end
 	end)

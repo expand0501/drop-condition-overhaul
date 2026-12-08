@@ -1,0 +1,296 @@
+-- Drop Condition Overhaul: "Always spawn" options.
+-- * Gun on corpse: the NPC's gun is recorded when the death manager first goes through his inventory. When the player
+--   first opens the corpse and it holds no gun while the recorded one is gone (despawned, taken by an NPC, or lying
+--   more than GUN_NEAR meters away), the same gun model is spawned on the corpse with a condition from the gun curve.
+-- * Armor: Economy's random drop check (validate_drop) is skipped for the outfit/helmet that matches the NPC's model;
+--   NPC models missing from GAMMA's model -> outfit table get an outfit by community and rank (lcc_outfit_fallback.ltx).
+-- * Mutant parts: a mutant corpse whose part rolls all failed gets one part, picked by the parts' own chances.
+-- Every check runs once per event (death, corpse opened, mutant loot rolled): nothing runs per frame.
+
+local GUN_KEY = "lcc_gun_v1"   -- se var on the corpse: { id, sec } while pending, 0 once checked
+local GUN_NEAR = 5             -- fixed: a recorded gun lying within this many meters of the corpse counts as still there
+local NO_PARENT = 65535
+local MCM_PATH = "dph_loot_cond/always_spawn/"
+local FALLBACK_LTX = "items\\settings\\lcc_outfit_fallback.ltx"
+local FALLBACK_SECTION = "outfit_fallback"
+local RANK_TIER = {
+	novice = "low", trainee = "low", experienced = "low",
+	professional = "mid", veteran = "mid", expert = "mid",
+	master = "high", legend = "high",
+}
+
+DEFAULTS = { gun = false, armor = false, helmets = true, keep_rare = true, armor_fallback = true, mutant_part = true }
+
+local cfg, cfg_loaded = {}, false
+
+local function load_settings()
+	for k, d in pairs(DEFAULTS) do
+		local v = ui_mcm and ui_mcm.get(MCM_PATH .. k)
+		if v == nil then v = d end
+		cfg[k] = v
+	end
+	cfg_loaded = true
+end
+
+-- MCM values are read on first use (never at script load) and again after every Apply
+local function settings()
+	if not cfg_loaded then load_settings() end
+	return cfg
+end
+
+local function on_option_change()
+	cfg_loaded = false
+end
+
+------------------------------------------------------------
+-- Gun on corpse
+------------------------------------------------------------
+local firearm_cache = {}
+local function is_firearm_section(sec)
+	local v = firearm_cache[sec]
+	if v == nil then
+		local ac = sec and ini_sys:section_exist(sec) and ini_sys:r_string_ex(sec, "ammo_class")
+		v = (ac and ac ~= "") and true or false
+		firearm_cache[sec] = v
+	end
+	return v
+end
+
+local function is_firearm(item)
+	return item and IsWeapon(item) and is_firearm_section(item:section()) or false
+end
+
+-- story and trader NPCs whose inventory the death manager deletes on purpose (same test as Economy's keep_item)
+local function drops_nothing(npc, npc_id)
+	local ini = npc:spawn_ini()
+	if ini and ini:section_exist("dont_keep_items") then return true end
+	local st = db.storage[npc_id]
+	return (st and st.ini and st.section_logic and st.ini:line_exist(st.section_logic, "dont_keep_items")) and true or false
+end
+
+local function find_firearm(npc)
+	local active = npc:active_item()
+	if is_firearm(active) then return active end
+	local found
+	npc:iterate_inventory(function(_, item)
+		if not found and is_firearm(item) then found = item end
+	end, npc)
+	return found
+end
+
+-- Called by lcc_hook at the start of every inventory pass of the death manager (at death, and again each time the
+-- corpse comes online). Only the first pass records anything.
+local function do_record(npc)
+	local id = npc:id()
+	if se_load_var(id, nil, GUN_KEY) ~= nil then return end
+	if npc:alive() or not IsStalker(npc) then return end
+	if drops_nothing(npc, id) then
+		se_save_var(id, nil, GUN_KEY, 0)
+		return
+	end
+	local gun = find_firearm(npc)
+	if gun then
+		se_save_var(id, nil, GUN_KEY, { id = gun:id(), sec = gun:section() })
+		lcc_curve.dlog("%s: gun %s recorded at death", tostring(npc:character_name()), gun:section())
+	else
+		se_save_var(id, nil, GUN_KEY, 0)
+	end
+end
+
+function record_gun(npc)
+	if not settings().gun then return end
+	local ok, err = pcall(do_record, npc)
+	if not ok then printf("!lcc_always: gun record failed: %s", tostring(err)) end
+end
+
+-- true when the recorded gun is still with the corpse, on the ground next to it, or with the player (or in a box)
+local function gun_still_there(corpse, rec, actor_id)
+	local obj = level.object_by_id(rec.id)
+	if obj then
+		if obj:section() ~= rec.sec then return false end   -- id reused by another object
+		local parent = obj:parent()
+		if parent then
+			local pid = parent:id()
+			if pid == corpse:id() or pid == actor_id then return true end
+			return not IsStalker(parent)   -- taken by another NPC: gone; a box or stash: still there
+		end
+		return obj:position():distance_to_sqr(corpse:position()) <= GUN_NEAR * GUN_NEAR
+	end
+	local se = alife_object(rec.id)
+	if not (se and se:section_name() == rec.sec) then return false end
+	if se.parent_id == NO_PARENT then return false end    -- offline on the ground: far away from the online corpse
+	if se.parent_id == actor_id then return true end
+	local owner = alife_object(se.parent_id)
+	return not (owner and IsStalker(nil, owner:clsid()))
+end
+
+local function corpse_has_firearm(corpse)
+	local found = false
+	corpse:iterate_inventory(function(_, item)
+		if not found and is_firearm(item) then found = true end
+	end, corpse)
+	return found
+end
+
+local function check_corpse(corpse, actor_id)
+	local id = corpse:id()
+	local rec = se_load_var(id, nil, GUN_KEY)
+	if type(rec) ~= "table" then return end
+	se_save_var(id, nil, GUN_KEY, 0)   -- checked once, whatever the outcome
+	if corpse_has_firearm(corpse) or gun_still_there(corpse, rec, actor_id) then return end
+	if not is_firearm_section(rec.sec) then return end
+	local key = lcc_hook.npc_key(corpse) or "novice"
+	local c = lcc_curve.roll("guns", key, lcc_curve.GUN_FLOOR)
+	if not c then
+		local d = lcc_curve.DEFAULTS.guns[key]
+		c = (d[1] + d[2]) / 200
+	end
+	alife_create_item(rec.sec, corpse, { cond = c })
+	lcc_curve.dlog("%s [%s]: no gun left, spawned %s -> %d%%", tostring(corpse:character_name()), key, rec.sec, math.floor(c * 100 + 0.5))
+end
+
+local function on_npc_use(obj, who)
+	if not (obj and settings().gun) then return end
+	local actor = db.actor
+	if not (actor and who and who:id() == actor:id()) then return end
+	if obj:alive() or not IsStalker(obj) then return end
+	local ok, err = pcall(check_corpse, obj, actor:id())
+	if not ok then printf("!lcc_always: gun check failed: %s", tostring(err)) end
+end
+
+------------------------------------------------------------
+-- Armor
+------------------------------------------------------------
+local fallback_ini
+
+local function fallback_outfit(comm, rank)
+	if not (comm and rank) then return nil end
+	if fallback_ini == nil then
+		fallback_ini = ini_file(FALLBACK_LTX) or false
+	end
+	if not (fallback_ini and fallback_ini:section_exist(FALLBACK_SECTION)) then return nil end
+	comm = string.gsub(comm, "_npc$", "")
+	local tier = RANK_TIER[rank]
+	local sec = tier and fallback_ini:r_string_ex(FALLBACK_SECTION, comm .. "_" .. tier)
+	if not (sec and sec ~= "" and ini_sys:section_exist(sec)) then return nil end
+	return sec
+end
+
+local function is_rare(section)
+	local dm = death_manager
+	return (dm and type(dm.rare_armors) == "table" and dm.rare_armors[section]) or section == "helm_spartan"
+end
+
+local function make_validate_drop(orig)
+	return function(section, ...)
+		local s = settings()
+		if not (s.armor and lcc_hook.cosmetics_context()) then return orig(section, ...) end
+		if lcc_hook.wearable_kind(section) == "helmet" and not s.helmets then return orig(section, ...) end
+		if s.keep_rare and is_rare(section) then return orig(section, ...) end
+		return true
+	end
+end
+
+local function make_outfit_lookup(orig)
+	return function(visual, ...)
+		local res = orig(visual, ...)
+		if res or not settings().armor_fallback then return res end
+		local comm, rank = lcc_hook.cosmetics_context()
+		if not comm then return res end
+		local sec = fallback_outfit(comm, rank)
+		if not sec then return res end
+		lcc_curve.dlog("model %s not in GAMMA's outfit table: %s gets %s", tostring(visual), tostring(comm), sec)
+		return { sec }
+	end
+end
+
+------------------------------------------------------------
+-- Mutant parts
+------------------------------------------------------------
+local capturing, captured = false, nil
+
+-- one part from the species' loot lines ("section, count, chance"), weighted by count * chance
+local function pick_part(lines)
+	local list, total = {}, 0
+	for i = 1, #lines do
+		local t = str_explode(lines[i], ",")
+		local sec, count, chance = t[1], tonumber(t[2]), tonumber(t[3] or 1)
+		if sec and count and chance and count > 0 and chance > 0 and ini_sys:section_exist(sec) then
+			local w = count * chance
+			total = total + w
+			list[#list + 1] = { sec, w }
+		end
+	end
+	if total <= 0 then return nil end
+	local r = math.random() * total
+	for i = 1, #list do
+		r = r - list[i][2]
+		if r <= 0 then return list[i][1] end
+	end
+	return list[#list][1]
+end
+
+local function finish_loot(ud, old_collect, loot_table, victim, ok, ...)
+	ud.collect_section = old_collect
+	capturing = false
+	local lines = captured
+	captured = nil
+	if not ok then error((...), 0) end
+	if next(loot_table) == nil and type(lines) == "table" then
+		local pok, err = pcall(function()
+			local sec = pick_part(lines)
+			if not sec then return end
+			local sec_d = utils_item.get_defined_uses(sec)
+			loot_table[sec_d or sec] = { count = 1 }
+			lcc_curve.dlog("mutant %s: all part rolls failed, added %s", tostring(victim and victim:section()), sec_d or sec)
+		end)
+		if not pok then printf("!lcc_always: mutant part failed: %s", tostring(err)) end
+	end
+	return ...
+end
+
+local function make_loot_mutant(orig)
+	return function(section, clsid, loot_table, npc, dont_create, victim, ...)
+		-- only the player's loot window: it fills loot_table without creating items (NPC looting and other callers pass
+		-- an NPC, create items, or no table)
+		local ud = utils_data
+		if capturing or not (settings().mutant_part and type(loot_table) == "table" and dont_create
+			and (npc == nil or npc:id() == AC_ID) and ud and type(ud.collect_section) == "function") then
+			return orig(section, clsid, loot_table, npc, dont_create, victim, ...)
+		end
+		-- borrow the species' loot lines from the original's own lookup, so the species mapping stays the loot script's
+		local old_collect = ud.collect_section
+		capturing = true
+		ud.collect_section = function(...)
+			local res = old_collect(...)
+			if captured == nil then captured = res end
+			return res
+		end
+		return finish_loot(ud, old_collect, loot_table, victim,
+			pcall(orig, section, clsid, loot_table, npc, dont_create, victim, ...))
+	end
+end
+
+------------------------------------------------------------
+-- Install
+------------------------------------------------------------
+local function install()
+	local w = lcc_hook.wrap_field
+	local a = w(death_manager, "death_manager", "validate_drop", make_validate_drop)
+	local b = w(death_manager, "death_manager", "get_outfit_by_npc_visual", make_outfit_lookup)
+	local c = w(ui_mutant_loot, "ui_mutant_loot", "loot_mutant", make_loot_mutant)
+	printf("lcc_always: armor=%s fallback=%s mutant=%s", tostring(a), tostring(b), tostring(c))
+end
+
+-- installed twice like lcc_hook: at game start and once the level is up (other mods replace these functions late)
+local function reinstall()
+	local ok, err = pcall(install)
+	if not ok then printf("!lcc_always: install failed: %s", tostring(err)) end
+end
+
+function on_game_start()
+	reinstall()
+	RegisterScriptCallback("actor_on_first_update", reinstall)
+	RegisterScriptCallback("npc_on_use", on_npc_use)
+	RegisterScriptCallback("on_option_change", on_option_change)
+end

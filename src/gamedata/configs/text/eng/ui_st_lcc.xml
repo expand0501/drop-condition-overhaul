@@ -62,4 +62,20 @@
 	<string id="ui_mcm_lcc_dbg_pda"><text>Show PDA message when looting a corpse</text></string>
 	<string id="ui_mcm_lcc_dbg_pda_desc"><text>Shows the NPC's name and rank and the condition of each gun, outfit or helmet you successfully take through the corpse inventory.</text></string>
 	<string id="ui_lcc_floor"><text>Clamped to</text></string>
+	<!-- Always spawn page (1.3.0) -->
+	<string id="ui_mcm_menu_always_spawn"><text>Always spawn</text></string>
+	<string id="ui_mcm_lcc_always_header"><text>Always spawn on corpses</text></string>
+	<string id="ui_mcm_lcc_always_intro"><text>Fixes corpses that come out empty. Changes apply at once. Corpses you already opened are not changed.</text></string>
+	<string id="ui_mcm_lcc_always_gun"><text>Gun on the corpse if none is left</text></string>
+	<string id="ui_mcm_lcc_always_gun_desc"><text>On: when you first open a dead NPC who had a gun at death, but that gun is gone (despawned, taken by another NPC, or lying more than 5 m away) and the body holds no other gun, the same gun model is spawned on the body. Its condition comes from the gun curve. Story and trader NPCs who drop nothing are skipped. Off: no change.</text></string>
+	<string id="ui_mcm_lcc_always_armor"><text>Always drop the armor that matches the model</text></string>
+	<string id="ui_mcm_lcc_always_armor_desc"><text>On: every dead NPC drops the outfit (and helmet) that belongs to the NPC's model, instead of G.A.M.M.A.'s drop chance that depends on your rank, the armor's price and the difficulty. Condition still follows the armor curve. Strongly affects the economy. Off: G.A.M.M.A.'s normal drop chance.</text></string>
+	<string id="ui_mcm_lcc_always_helmets"><text>Also always drop the helmet</text></string>
+	<string id="ui_mcm_lcc_always_helmets_desc"><text>Works with "Always drop the armor". Off: helmets keep G.A.M.M.A.'s normal drop chance.</text></string>
+	<string id="ui_mcm_lcc_always_keep_rare"><text>Keep rare armor rare</text></string>
+	<string id="ui_mcm_lcc_always_keep_rare_desc"><text>Works with "Always drop the armor". On: Nosorog armors and the Spartan helmet keep G.A.M.M.A.'s normal drop rules. Off: they always drop too.</text></string>
+	<string id="ui_mcm_lcc_always_fallback"><text>Guess the armor for unknown models</text></string>
+	<string id="ui_mcm_lcc_always_fallback_desc"><text>NPC models added by model packs are often missing from G.A.M.M.A.'s model-to-armor table, so those NPCs drop no armor. On: such an NPC gets a typical outfit for its faction and rank (no helmet), with the same drop rules as any other armor. The list is in configs\items\settings\lcc_outfit_fallback.ltx.</text></string>
+	<string id="ui_mcm_lcc_always_mutant"><text>At least one part on mutant corpses</text></string>
+	<string id="ui_mcm_lcc_always_mutant_desc"><text>On: when every part roll of a mutant fails (the "nothing useful" message), you still get one part, picked by the parts' normal chances. Rotten corpses, the knife requirement and NPC looting are not changed.</text></string>
 </string_table>
