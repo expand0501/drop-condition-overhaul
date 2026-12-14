@@ -3,9 +3,9 @@ function on_mcm_load(options)
 	local page = lcc_ui.page("armor")
 	for _, group in ipairs(options or {}) do
 		if group.id == root then
-			group.text = "ui_mcm_lcc_title"
+			group.text = "ui_mcm_menu_lcc"
 			return page, root
 		end
 	end
-	return { id = root, text = "ui_mcm_lcc_title", gr = { page } }
+	return { id = root, text = "ui_mcm_menu_lcc", gr = { page } }
 end

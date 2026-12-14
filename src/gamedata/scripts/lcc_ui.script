@@ -207,7 +207,7 @@ function page(cat)
 end
 
 function ammo_page()
-	return { id = "ammo", text = "ui_mcm_lcc_ammo", sh = true, gr = {
+	return { id = "ammo", text = "ui_mcm_menu_lcc_ammo", sh = true, gr = {
 		{ id = "header", type = "slide", link = "ui_options_slider_economy_diff", text = "ui_mcm_lcc_ammo", size = { 512, 50 }, spacing = 20 },
 		{ id = "factor", type = "track", val = 2, min = 1, max = 20, step = 1, def = lcc_ammo.DEFAULTS.factor, hint = "lcc_ammo_factor" },
 		{ id = "disable_bad", type = "check", val = 1, def = lcc_ammo.DEFAULTS.disable_bad, hint = "lcc_ammo_disable_bad" },

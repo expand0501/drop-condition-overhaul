@@ -1,7 +1,7 @@
 # Drop Condition Overhaul
 
 Replaces "152- Configurable loot condition - dph": condition of guns, armor and helmets on dead NPCs is rolled from
-a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.3.0.
+a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.3.1.
 Shipped readme: `src/README.txt` (install, presets, sliders, debug options).
 
 ## Files
@@ -27,6 +27,7 @@ Appears in: `mod.json`, `src/README.txt` title, `VERSION` in `lcc_curve.script`.
 - The two ammo options affect loose firearm ammo generated at death and on first search. Magazines and launcher
   grenades follow their own generation rules.
 - MCM is required.
+- Every left-tree (menu) name uses a `ui_mcm_menu_*` id: MCM's "Forced English names" option only affects those.
 - Keeps answering the old `dph_loot_cond/...` MCM paths, because "G.A.M.M.A. Economy"'s `death_manager.script`
   overrides dph's and must stay enabled. dph's mod is disabled, not deleted.
 - Outfits already in an NPC's inventory (possibly looted from other NPCs) always use the armor curve (Expand, 2026-11-26;

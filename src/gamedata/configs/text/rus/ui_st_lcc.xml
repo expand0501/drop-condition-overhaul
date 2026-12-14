@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="windows-1251"?>
 <string_table>
-	<string id="ui_mcm_lcc_title"><text>Переработка состояния дропа</text></string>
+	<string id="ui_mcm_menu_lcc"><text>Переработка состояния дропа</text></string>
 	<string id="ui_mcm_menu_guns_curve"><text>Оружие</text></string>
 	<string id="ui_mcm_menu_armor_curve"><text>Броня и шлемы</text></string>
 	<string id="ui_mcm_lcc_header_guns"><text>Состояние оружия на трупах NPC</text></string>
@@ -29,6 +29,7 @@
 	<string id="ui_mcm_lcc_rank_legend"><text>Легенда</text></string>
 	<string id="ui_mcm_lcc_rank_zombied"><text>Зомбированный</text></string>
 	<string id="ui_mcm_lcc_ammo"><text>Патроны</text></string>
+	<string id="ui_mcm_menu_lcc_ammo"><text>Патроны</text></string>
 	<string id="ui_mcm_lcc_ammo_factor"><text>Количество патронов россыпью</text></string>
 	<string id="ui_mcm_lcc_ammo_disable_bad"><text>Заменять старые патроны</text></string>
 	<string id="ui_lcc_peak"><text>Пик на</text></string>

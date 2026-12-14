@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="windows-1251"?>
 <string_table>
 	<!-- menu entries (dph_loot_cond is the old dph root, kept on purpose so the Economy mod keeps working) -->
-	<string id="ui_mcm_lcc_title"><text>Drop Condition Overhaul</text></string>
+	<string id="ui_mcm_menu_lcc"><text>Drop Condition Overhaul</text></string>
 	<string id="ui_mcm_menu_guns_curve"><text>Guns</text></string>
 	<string id="ui_mcm_menu_armor_curve"><text>Armor and helmets</text></string>
 
@@ -38,6 +38,7 @@
 
 	<!-- ammo options carried over from dph (same ids, so saved values stay) -->
 	<string id="ui_mcm_lcc_ammo"><text>Ammo</text></string>
+	<string id="ui_mcm_menu_lcc_ammo"><text>Ammo</text></string>
 	<string id="ui_mcm_lcc_ammo_factor"><text>Loose ammo amount</text></string>
 	<string id="ui_mcm_lcc_ammo_disable_bad"><text>Replace old ammo</text></string>
 
