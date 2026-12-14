@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.3.2
+Drop Condition Overhaul 1.3.3
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:

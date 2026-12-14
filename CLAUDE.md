@@ -1,7 +1,7 @@
 # Drop Condition Overhaul
 
 Replaces "152- Configurable loot condition - dph": condition of guns, armor and helmets on dead NPCs is rolled from
-a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.3.2.
+a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.3.3.
 Shipped readme: `src/README.txt` (install, presets, sliders, debug options).
 
 ## Files
