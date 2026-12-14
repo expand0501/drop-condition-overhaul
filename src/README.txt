@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.3.1
+Drop Condition Overhaul 1.3.2
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
@@ -66,7 +66,7 @@ ALWAYS SPAWN (MCM > Drop Condition Overhaul > Always spawn)
 - "Guess the armor for unknown models" (ON): NPC models from model packs that are missing in G.A.M.M.A.'s
   model-to-armor table get a typical outfit for their faction and rank (list: configs\items\settings\
   lcc_outfit_fallback.ltx). No separate patch per model pack is needed.
-- "At least one part on mutant corpses" (ON): when every part roll fails, you still get one part, picked by the
+- "At least one part on mutant corpses" (OFF): when every part roll fails, you still get one part, picked by the
   parts' normal chances. Rotten corpses, the knife requirement and NPC looting are unchanged.
 
 DEBUG (MCM > Drop Condition Overhaul > Debug)

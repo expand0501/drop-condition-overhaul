@@ -19,7 +19,7 @@ local RANK_TIER = {
 	master = "high", legend = "high",
 }
 
-DEFAULTS = { gun = false, armor = false, helmets = true, keep_rare = true, armor_fallback = true, mutant_part = true }
+DEFAULTS = { gun = false, armor = false, helmets = true, keep_rare = true, armor_fallback = true, mutant_part = false }
 
 local cfg, cfg_loaded = {}, false
 
