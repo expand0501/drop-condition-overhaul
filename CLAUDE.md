@@ -1,7 +1,7 @@
 # Drop Condition Overhaul
 
 Replaces "152- Configurable loot condition - dph": condition of guns, armor and helmets on dead NPCs is rolled from
-a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.3.3.
+a single-peak curve configured per rank in MCM instead of a uniform min/max roll. First release 1.0.0. Current version 1.3.4.
 Shipped readme: `src/README.txt` (install, presets, sliders, debug options).
 
 ## Files
@@ -36,8 +36,8 @@ Appears in: `mod.json`, `src/README.txt` title, `VERSION` in `lcc_curve.script`.
 - Stashes are out of scope.
 - Always spawn (1.3.0, Expand 2026-12-09): gun on corpse OFF by default (noted at death, checked once on the player's
   first `npc_on_use`; spawns only if the corpse has no firearm and the noted gun is despawned, held by another NPC or
-  more than 5 m away; skipped for `dont_keep_items` NPCs). Always-drop armor OFF, helmets ON, keep rare ON (rare =
-  Economy's own `validate_drop`), unknown-model fallback ON (outfit only), mutant part OFF since 1.3.2 (player loot window only;
+  more than 5 m away; a gun the player picked up closes the record for good; skipped for `dont_keep_items` NPCs). Always-drop armor OFF, helmets ON, keep rare ON (rare =
+  Economy's own `validate_drop`), unknown-model fallback ON (outfit only), mutant part OFF since 1.3.2 (player loot window only; also when a callback lowered the only part's count to 0;
   the part list is read from the loot script's own `utils_data.collect_section` call, no re-roll, so no extra
   `monster_on_loot_init` events). Replaces the AlwaysVisualArmor 0.1.1 test mod.
 - 5–95 % min/max with sharpness 15 is the intended spread (confirmed in Expand's v30 MO2 profile).

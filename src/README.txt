@@ -1,4 +1,4 @@
-Drop Condition Overhaul 1.3.3
+Drop Condition Overhaul 1.3.4
 
 WHAT IT DOES
 Replaces the uniform min/max roll of dph's "Configurable loot condition" with a curve you shape in MCM:
@@ -59,15 +59,17 @@ ALWAYS SPAWN (MCM > Drop Condition Overhaul > Always spawn)
 - "Gun on the corpse if none is left" (OFF by default): an NPC's gun is noted at death. When you first open the
   body, and it holds no gun while the noted one is gone (despawned, taken by another NPC, or lying more than 5 m
   away), the same gun model is spawned on the body with a condition from the gun curve. Story and trader NPCs
-  who drop nothing on purpose are skipped. Only NPCs who die while the option is on are covered.
+  who drop nothing on purpose are skipped. A gun you picked up yourself is not replaced, whatever you did with
+  it. Only NPCs who die while the option is on are covered.
 - "Always drop the armor that matches the model" (OFF by default): skips G.A.M.M.A.'s drop chance for the outfit
   and helmet that belong to the NPC's model. Sub-options: helmets too (ON), keep Nosorog armor and the Spartan
   helmet on G.A.M.M.A.'s normal rules (ON).
 - "Guess the armor for unknown models" (ON): NPC models from model packs that are missing in G.A.M.M.A.'s
   model-to-armor table get a typical outfit for their faction and rank (list: configs\items\settings\
   lcc_outfit_fallback.ltx). No separate patch per model pack is needed.
-- "At least one part on mutant corpses" (OFF): when every part roll fails, you still get one part, picked by the
-  parts' normal chances. Rotten corpses, the knife requirement and NPC looting are unchanged.
+- "At least one part on mutant corpses" (OFF): when every part roll fails, or your low hunting skill takes the only
+  part away, you still get one part, picked by the parts' normal chances. Rotten corpses, the
+  knife requirement and NPC looting are unchanged.
 
 DEBUG (MCM > Drop Condition Overhaul > Debug)
 Both options are OFF by default and only meant for testing.

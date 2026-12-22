@@ -4,10 +4,11 @@
 --   more than GUN_NEAR meters away), the same gun model is spawned on the corpse with a condition from the gun curve.
 -- * Armor: Economy's random drop check (validate_drop) is skipped for the outfit/helmet that matches the NPC's model;
 --   NPC models missing from GAMMA's model -> outfit table get an outfit by community and rank (lcc_outfit_fallback.ltx).
--- * Mutant parts: a mutant corpse whose part rolls all failed gets one part, picked by the parts' own chances.
+-- * Mutant parts: a mutant corpse left without parts gets one part, picked by the parts' own chances.
 -- Every check runs once per event (death, corpse opened, mutant loot rolled): nothing runs per frame.
 
 local GUN_KEY = "lcc_gun_v1"   -- se var on the corpse: { id, sec } while pending, 0 once checked
+local GUN_OF_KEY = "lcc_gun_of_v1"   -- se var on the recorded gun: id of its corpse
 local GUN_NEAR = 5             -- fixed: a recorded gun lying within this many meters of the corpse counts as still there
 local NO_PARENT = 65535
 local MCM_PATH = "dph_loot_cond/always_spawn/"
@@ -91,6 +92,7 @@ local function do_record(npc)
 	local gun = find_firearm(npc)
 	if gun then
 		se_save_var(id, nil, GUN_KEY, { id = gun:id(), sec = gun:section() })
+		se_save_var(gun:id(), nil, GUN_OF_KEY, id)
 		lcc_curve.dlog("%s: gun %s recorded at death", tostring(npc:character_name()), gun:section())
 	else
 		se_save_var(id, nil, GUN_KEY, 0)
@@ -101,6 +103,18 @@ function record_gun(npc)
 	if not settings().gun then return end
 	local ok, err = pcall(do_record, npc)
 	if not ok then printf("!lcc_always: gun record failed: %s", tostring(err)) end
+end
+
+-- The player got the recorded gun: the corpse owes him nothing, whatever he does with the gun before opening the body
+-- (dismantles, sells or drops it). Runs with the option off too, so switching it on later cannot spawn a second gun.
+local function on_actor_take(item)
+	if not item then return end
+	local gun_id = item:id()
+	local corpse_id = se_load_var(gun_id, nil, GUN_OF_KEY)
+	if not corpse_id then return end
+	se_save_var(gun_id, nil, GUN_OF_KEY, nil)
+	local rec = se_load_var(corpse_id, nil, GUN_KEY)
+	if type(rec) == "table" and rec.id == gun_id then se_save_var(corpse_id, nil, GUN_KEY, 0) end
 end
 
 -- true when the recorded gun is still with the corpse, on the ground next to it, or with the player (or in a box)
@@ -230,19 +244,30 @@ local function pick_part(lines)
 	return list[#list][1]
 end
 
+-- Callbacks can take a rolled part away again by lowering its count to 0 (haru_skills, low hunting skill): such an
+-- entry is no loot, but it opens an empty loot window.
+local function has_part(loot_table)
+	for _, t in pairs(loot_table) do
+		if (t.count or 0) > 0 then return true end
+	end
+	return false
+end
+
 local function finish_loot(ud, old_collect, loot_table, victim, ok, ...)
 	ud.collect_section = old_collect
 	capturing = false
 	local lines = captured
 	captured = nil
 	if not ok then error((...), 0) end
-	if next(loot_table) == nil and type(lines) == "table" then
+	if type(lines) == "table" then
 		local pok, err = pcall(function()
+			if has_part(loot_table) then return end
 			local sec = pick_part(lines)
 			if not sec then return end
 			local sec_d = utils_item.get_defined_uses(sec)
+			for k in pairs(loot_table) do loot_table[k] = nil end
 			loot_table[sec_d or sec] = { count = 1 }
-			lcc_curve.dlog("mutant %s: all part rolls failed, added %s", tostring(victim and victim:section()), sec_d or sec)
+			lcc_curve.dlog("mutant %s: no part left after the rolls, added %s", tostring(victim and victim:section()), sec_d or sec)
 		end)
 		if not pok then printf("!lcc_always: mutant part failed: %s", tostring(err)) end
 	end
@@ -292,5 +317,6 @@ function on_game_start()
 	reinstall()
 	RegisterScriptCallback("actor_on_first_update", reinstall)
 	RegisterScriptCallback("npc_on_use", on_npc_use)
+	RegisterScriptCallback("actor_on_item_take", on_actor_take)
 	RegisterScriptCallback("on_option_change", on_option_change)
 end
